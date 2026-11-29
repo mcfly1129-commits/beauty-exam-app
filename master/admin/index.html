@@ -49,7 +49,7 @@
 
 .chart-canvas-wrap {
   position: relative;
-  height: 400px;
+  height: 550px;
   width: 100%;
   flex: 1;
 }
@@ -1478,7 +1478,7 @@ function renderCharts(studentsList = aggregatedStudents) {
   };
   const formattedClassLabels = classLabels.map(formatAxisLabel);
 
-  // 📐 チャートカードの高さを固定値(400px)に揃える
+  // 📐 チャートカードの高さを固定値(550px)に揃える
   const progressCanvas = document.getElementById('progressChart');
   const accuracyCanvas = document.getElementById('accuracyChart');
   const subjectProgressCanvas = document.getElementById('subjectProgressChart');
@@ -1486,7 +1486,7 @@ function renderCharts(studentsList = aggregatedStudents) {
 
   [progressCanvas, accuracyCanvas, subjectProgressCanvas, subjectAccuracyCanvas].forEach(canvas => {
     if (canvas && canvas.parentElement) {
-      canvas.parentElement.style.height = '400px';
+      canvas.parentElement.style.height = '550px';
     }
   });
 
