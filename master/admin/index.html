@@ -560,6 +560,9 @@ width: 100%;
           <select id="analysis-item-subject-select-4choice" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem;">
             <option value="">全科目 (問1〜55)</option>
           </select>
+          <select id="analysis-round-select-4choice" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem; background:#fff;">
+            <option value="">全回集計</option>
+          </select>
           <span style="font-size:0.72rem; color:#64748b;">🟩 80%以上（基本） / ⬜ 60〜79% / 🟥 60%未満（要注意）</span>
         </div>
       </div>
@@ -574,12 +577,30 @@ width: 100%;
     <div class="card-panel">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
         <h4 style="margin:0; font-size:0.95rem; color:#1e293b;">📚 科目別 正解率・達成度分析</h4>
-        <select id="analysis-subject-select-4choice" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem;">
-          <option value="all">全科目 (総合平均)</option>
-        </select>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <select id="analysis-subject-select-4choice" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem;">
+            <option value="all">全科目 (総合平均)</option>
+          </select>
+          <select id="analysis-subject-round-select-4choice" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem; background:#fff;">
+            <option value="">全回集計</option>
+          </select>
+        </div>
       </div>
+
+      <div style="background:#fef5ed; border:1px solid #ffe3d1; padding:10px; border-radius:10px; margin-bottom:10px; display:flex; justify-content:space-around; align-items:center; text-align:center;">
+        <div>
+          <div style="font-size:0.7rem; color:#7f8c8d; font-weight:bold;">選択科目の平均正答率</div>
+          <div id="subject-avg-acc-4choice" style="color:#d35400; font-size:1.15rem; font-weight:bold;">--%</div>
+        </div>
+        <div style="border-left:1px solid #ffe3d1; height:25px;"></div>
+        <div>
+          <div style="font-size:0.7rem; color:#7f8c8d; font-weight:bold;">集計対象の提出データ数</div>
+          <div id="subject-target-count-4choice" style="color:#1e293b; font-size:1.15rem; font-weight:bold;">0件</div>
+        </div>
+      </div>
+
       <div id="subject-achievement-summary-4choice" style="font-size:0.8rem; color:#334155; margin-bottom:10px;"></div>
-      <div style="overflow-x:auto;">
+      <div style="max-height:280px; overflow-y:auto; overflow-x:auto;">
         <table style="width:100%; border-collapse:collapse; font-size:0.78rem; margin-top:0;">
           <thead>
             <tr style="background:#f8fafc; border-bottom:2px solid #cbd5e1;">
@@ -1086,7 +1107,7 @@ function drawStudentRadarChart(mySubjects = {}) {
   const btnReset4Choice = document.getElementById('btn-reset-filter-4choice');
   if (btnReset4Choice) {
     btnReset4Choice.addEventListener('click', () => {
-      ['filter-school-4choice', 'filter-class-4choice', 'filter-status-4choice', 'filter-round-4choice'].forEach(id => {
+      ['filter-school-4choice', 'filter-class-4choice', 'filter-status-4choice', 'filter-round-4choice', 'analysis-round-select-4choice', 'analysis-subject-round-select-4choice'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = '';
       });
@@ -2052,16 +2073,40 @@ function resetFilters() {
 let current4ChoiceSubTab = 'students';
 let current4ChoicePage = 1;
 
-// 起動時に第41回〜第54回の選択肢を生成
+// 起動時に第41回〜第54回の選択肢を生成 ＆ 回セレクトボックスの双方向同期
 function init4ChoiceRoundSelector() {
-  const sel = document.getElementById('filter-round-4choice');
-  if (!sel || sel.options.length > 1) return;
-  for (let r = 54; r >= 41; r--) {
-    const opt = document.createElement('option');
-    opt.value = String(r);
-    opt.textContent = `第${r}回 過去問`;
-    sel.appendChild(opt);
-  }
+  const roundIds = [
+    'filter-round-4choice',
+    'analysis-round-select-4choice',
+    'analysis-subject-round-select-4choice'
+  ];
+
+  roundIds.forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    if (sel.options.length <= 1) {
+      for (let r = 54; r >= 41; r--) {
+        const opt = document.createElement('option');
+        opt.value = String(r);
+        opt.textContent = `第${r}回 過去問`;
+        sel.appendChild(opt);
+      }
+    }
+    if (sel.dataset.roundSyncBound !== '1') {
+      sel.dataset.roundSyncBound = '1';
+      sel.addEventListener('change', (e) => {
+        const val = e.target.value;
+        roundIds.forEach(otherId => {
+          const otherSel = document.getElementById(otherId);
+          if (otherSel && otherSel.value !== val) {
+            otherSel.value = val;
+          }
+        });
+        current4ChoicePage = 1;
+        renderAll4ChoiceAnalysis();
+      });
+    }
+  });
 }
 
 // 4択タブ用：学校名・クラス名のプルダウン選択肢を生成
@@ -2577,10 +2622,18 @@ function renderExamAnalysisGrid(targetRecords, selectedRound, selectedSubjectId 
 
 // 1.5 📚 Sub-view 2: 科目別 正解率・達成度分析
 function renderSubjectAchievement4Choice(targetRecords, selectedRound) {
+  const avgAccEl = document.getElementById('subject-avg-acc-4choice');
+  const targetCountEl = document.getElementById('subject-target-count-4choice');
   const summaryEl = document.getElementById('subject-achievement-summary-4choice');
   const tbody = document.getElementById('subject-achievement-tbody-4choice');
   const subSel = document.getElementById('analysis-subject-select-4choice');
-  if (!summaryEl || !tbody) return;
+  const subRoundSel = document.getElementById('analysis-subject-round-select-4choice');
+  if (!tbody) return;
+
+  const effectiveRound = (subRoundSel && subRoundSel.value !== '') ? subRoundSel.value : selectedRound;
+  const roundFilteredRecords = effectiveRound
+    ? (targetRecords || []).filter(r => String(r.round) === String(effectiveRound))
+    : (targetRecords || []);
 
   const selectedSubId = subSel ? subSel.value : 'all';
   const subjects = typeof PAST_EXAM_SUBJECTS !== 'undefined' ? PAST_EXAM_SUBJECTS : [];
@@ -2598,8 +2651,10 @@ function renderSubjectAchievement4Choice(targetRecords, selectedRound) {
     };
   });
 
-  if (!targetRecords || targetRecords.length === 0) {
-    summaryEl.innerHTML = '集計対象の回答データがありません。';
+  if (!roundFilteredRecords || roundFilteredRecords.length === 0) {
+    if (avgAccEl) avgAccEl.textContent = '--%';
+    if (targetCountEl) targetCountEl.textContent = '0件';
+    if (summaryEl) summaryEl.innerHTML = '集計対象の回答データがありません。';
     tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#94a3b8; padding:14px;">対象データがありません。</td></tr>';
     return;
   }
@@ -2608,7 +2663,7 @@ function renderSubjectAchievement4Choice(targetRecords, selectedRound) {
   let validCount = 0;
   const rowsData = [];
 
-  targetRecords.forEach(rec => {
+  roundFilteredRecords.forEach(rec => {
     let rate = null;
     if (matchedSubj) {
       const maxScore = Number(matchedSubj.endQ) - Number(matchedSubj.startQ) + 1;
@@ -2648,13 +2703,17 @@ function renderSubjectAchievement4Choice(targetRecords, selectedRound) {
   const subjectLabel = matchedSubj
     ? `${matchedSubj.id}. ${matchedSubj.shortName || matchedSubj.name}`
     : '全科目 (総合平均)';
-  const roundLabel = selectedRound ? `第${selectedRound}回` : '全回集計';
+  const roundLabel = effectiveRound ? `第${effectiveRound}回` : '全回集計';
 
-  summaryEl.innerHTML = `
-    <b>対象科目:</b> ${escapeHTML(subjectLabel)}（${escapeHTML(roundLabel)}） /
-    <b>平均正答率:</b> <span style="color:#0984e3; font-weight:bold;">${avgRate}%</span> /
-    <b>対象データ数:</b> ${validCount}件
-  `;
+  if (avgAccEl) avgAccEl.textContent = `${avgRate}%`;
+  if (targetCountEl) targetCountEl.textContent = `${validCount}件`;
+  if (summaryEl) {
+    summaryEl.innerHTML = `
+      <b>対象科目:</b> ${escapeHTML(subjectLabel)}（${escapeHTML(roundLabel)}） /
+      <b>平均正答率:</b> <span style="color:#0984e3; font-weight:bold;">${avgRate}%</span> /
+      <b>対象データ数:</b> ${validCount}件
+    `;
+  }
 
   rowsData.sort((a, b) => (b.rate ?? -1) - (a.rate ?? -1));
 
