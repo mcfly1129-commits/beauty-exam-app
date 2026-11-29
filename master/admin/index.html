@@ -554,7 +554,7 @@ width: 100%;
   <div id="view-analysis-container-4choice" style="display: none;">
     <div class="card-panel">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
-        <h4 style="margin:0; font-size:0.95rem; color:#1e293b;">📋 55問 設問別正解率グリッド</h4>
+        <h4 style="margin:0; font-size:0.95rem; color:#1e293b;">🎯 過去問回別 集団正解率（%）</h4>
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <label for="analysis-item-subject-select-4choice" style="font-size:0.72rem; font-weight:bold; color:#475569;">科目絞り込み:</label>
           <select id="analysis-item-subject-select-4choice" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem;">
@@ -2095,10 +2095,10 @@ function init4ChoiceRoundSelector() {
     if (sel.dataset.roundSyncBound !== '1') {
       sel.dataset.roundSyncBound = '1';
       sel.addEventListener('change', (e) => {
-        const val = e.target.value;
+        const val = String(e.target.value ?? '');
         roundIds.forEach(otherId => {
           const otherSel = document.getElementById(otherId);
-          if (otherSel && otherSel.value !== val) {
+          if (otherSel && String(otherSel.value ?? '') !== val) {
             otherSel.value = val;
           }
         });
@@ -2490,12 +2490,17 @@ function renderAll4ChoiceAnalysis() {
   render4ChoiceStudentTable();
 
   const roundSel = document.getElementById('filter-round-4choice');
+  const analysisRoundSel = document.getElementById('analysis-round-select-4choice');
   const schoolSel = document.getElementById('filter-school-4choice');
   const classSel = document.getElementById('filter-class-4choice');
   const searchEl = document.getElementById('input-search-student-4choice');
   const statusSel = document.getElementById('filter-status-4choice');
 
-  const selectedRound = roundSel ? roundSel.value : '';
+  const selectedRound = (analysisRoundSel && analysisRoundSel.value !== '')
+    ? String(analysisRoundSel.value)
+    : (roundSel ? String(roundSel.value || '') : '');
+  if (roundSel && roundSel.value !== selectedRound) roundSel.value = selectedRound;
+  if (analysisRoundSel && analysisRoundSel.value !== selectedRound) analysisRoundSel.value = selectedRound;
   const selectedSchool = schoolSel ? schoolSel.value : '';
   const selectedClass = classSel ? classSel.value : '';
   const searchVal = searchEl ? searchEl.value.toLowerCase().trim() : '';
@@ -2662,42 +2667,69 @@ function renderSubjectAchievement4Choice(targetRecords, selectedRound) {
   let accSum = 0;
   let validCount = 0;
   const rowsData = [];
+  const groupedByUser = new Map();
 
-  roundFilteredRecords.forEach(rec => {
-    let rate = null;
+  const calcRecordRate = (rec) => {
     if (matchedSubj) {
       const maxScore = Number(matchedSubj.endQ) - Number(matchedSubj.startQ) + 1;
       const score = (rec.subjectScores && rec.subjectScores[matchedSubj.id] !== undefined)
         ? Number(rec.subjectScores[matchedSubj.id])
         : null;
       if (maxScore > 0 && score !== null && Number.isFinite(score)) {
-        rate = Math.round((score / maxScore) * 1000) / 10;
+        return Math.round((score / maxScore) * 1000) / 10;
       }
-    } else {
-      if (rec.totalAccuracy !== undefined && rec.totalAccuracy !== null && Number.isFinite(Number(rec.totalAccuracy))) {
-        rate = Math.round(Number(rec.totalAccuracy) * 10) / 10;
-      } else {
-        const maxScore = 55;
-        const score = Number(rec.totalScore || 0);
-        rate = Math.round((score / maxScore) * 1000) / 10;
+      return null;
+    }
+    if (rec.totalAccuracy !== undefined && rec.totalAccuracy !== null && Number.isFinite(Number(rec.totalAccuracy))) {
+      return Math.round(Number(rec.totalAccuracy) * 10) / 10;
+    }
+    const score = Number(rec.totalScore || 0);
+    return Math.round((score / 55) * 1000) / 10;
+  };
+
+  roundFilteredRecords.forEach(rec => {
+    const rate = calcRecordRate(rec);
+    if (rate === null) return;
+
+    if (!effectiveRound) {
+      const key = String(rec.userId || rec.serialCode || '');
+      if (!groupedByUser.has(key)) {
+        groupedByUser.set(key, { rec, rates: [] });
       }
+      groupedByUser.get(key).rates.push(rate);
+      return;
     }
 
-    if (rate !== null) {
-      accSum += rate;
-      validCount++;
-    }
-
+    accSum += rate;
+    validCount++;
     const meta = studentMetaMap[rec.userId] || {};
     rowsData.push({
       code: rec.serialCode || meta.code || '',
       studentName: meta.studentName || '',
       school: meta.school || rec.school || '未設定',
       className: meta.className || '一般',
-      round: rec.round,
+      roundLabel: `第${rec.round}回`,
       rate
     });
   });
+
+  if (!effectiveRound) {
+    groupedByUser.forEach(({ rec, rates }) => {
+      if (!rates.length) return;
+      const avgUserRate = Math.round((rates.reduce((a, b) => a + b, 0) / rates.length) * 10) / 10;
+      accSum += avgUserRate;
+      validCount++;
+      const meta = studentMetaMap[rec.userId] || {};
+      rowsData.push({
+        code: rec.serialCode || meta.code || '',
+        studentName: meta.studentName || '',
+        school: meta.school || rec.school || '未設定',
+        className: meta.className || '一般',
+        roundLabel: `全${rates.length}回平均`,
+        rate: avgUserRate
+      });
+    });
+  }
 
   const avgRate = validCount > 0 ? Math.round((accSum / validCount) * 10) / 10 : 0;
   const subjectLabel = matchedSubj
@@ -2728,7 +2760,7 @@ function renderSubjectAchievement4Choice(targetRecords, selectedRound) {
       <tr>
         <td style="padding:8px;">${codeLine}</td>
         <td style="padding:8px;">${belongLine}</td>
-        <td style="padding:8px; text-align:center;">第${escapeHTML(String(r.round))}回</td>
+        <td style="padding:8px; text-align:center;">${escapeHTML(String(r.roundLabel))}</td>
         <td style="padding:8px; text-align:right; font-weight:bold; color:${rateColor};">${rateText}</td>
       </tr>
     `;
