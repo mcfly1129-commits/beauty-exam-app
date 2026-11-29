@@ -48,10 +48,10 @@
 }
 
 .chart-canvas-wrap {
-  position: relative;
-  height: 550px;
-  width: 100%;
-  flex: 1;
+position: relative;
+height: 320px;
+min-height: 320px;
+width: 100%;
 }
 
     body {
@@ -1478,17 +1478,18 @@ function renderCharts(studentsList = aggregatedStudents) {
   };
   const formattedClassLabels = classLabels.map(formatAxisLabel);
 
-  // 📐 チャートカードの高さを固定値(550px)に揃える
-  const progressCanvas = document.getElementById('progressChart');
-  const accuracyCanvas = document.getElementById('accuracyChart');
-  const subjectProgressCanvas = document.getElementById('subjectProgressChart');
-  const subjectAccuracyCanvas = document.getElementById('subjectAccuracyChart');
+// 📐 チャートカードの高さを固定値(320px)に揃え、縦潰れを防止
+const progressCanvas = document.getElementById('progressChart');
+const accuracyCanvas = document.getElementById('accuracyChart');
+const subjectProgressCanvas = document.getElementById('subjectProgressChart');
+const subjectAccuracyCanvas = document.getElementById('subjectAccuracyChart');
 
-  [progressCanvas, accuracyCanvas, subjectProgressCanvas, subjectAccuracyCanvas].forEach(canvas => {
-    if (canvas && canvas.parentElement) {
-      canvas.parentElement.style.height = '550px';
-    }
-  });
+[progressCanvas, accuracyCanvas, subjectProgressCanvas, subjectAccuracyCanvas].forEach(canvas => {
+if (canvas && canvas.parentElement) {
+canvas.parentElement.style.height = '320px';
+canvas.parentElement.style.minHeight = '320px';
+}
+});
 
 // 1. クラス別：平均進捗率比較 (ブルー / 横棒グラフ)
   if (progressChartInstance) progressChartInstance.destroy();
@@ -1556,14 +1557,7 @@ function renderCharts(studentsList = aggregatedStudents) {
               font: { size: 10 }
             }
           },
-          y: {
-            min: 0,
-            max: 100,
-            ticks: {
-              stepSize: 20,
-              font: { size: 11 }
-            }
-          }
+          y: { min: 0, max: 100, ticks: { font: { size: 11 } } }
         }
       }
     });
@@ -1607,22 +1601,7 @@ function renderCharts(studentsList = aggregatedStudents) {
         responsive: true,
         maintainAspectRatio: false,
         indexAxis: 'y',
-        scales: {
-          x: {
-            min: 0,
-            max: 100,
-            ticks: {
-              stepSize: 20,
-              font: { size: 11 }
-            }
-          },
-          y: {
-            ticks: {
-              autoSkip: false,
-              font: { size: 11 }
-            }
-          }
-        }
+        scales: { x: { min: 0, max: 100 } }
       }
     });
   }
@@ -1647,16 +1626,7 @@ function renderCharts(studentsList = aggregatedStudents) {
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        scales: {
-          y: {
-            min: 0,
-            max: 100,
-            ticks: {
-              stepSize: 20,
-              font: { size: 11 }
-            }
-          }
-        }
+        scales: { y: { min: 0, max: 100 } }
       }
     });
   }
