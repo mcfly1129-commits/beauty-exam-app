@@ -8,6 +8,12 @@
   <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
+
+  <!-- 🔒 セキュリティヘッダ（クリックジャッキング ＆ XSS防御用 CSP） -->
+  <meta http-equiv="X-Frame-Options" content="DENY">
+  <meta http-equiv="X-XSS-Protection" content="1; mode=block">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co https://cdn.jsdelivr.net; frame-ancestors 'none'; object-src 'none';">
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -185,7 +191,7 @@ width: 100%;
     <h2 style="font-size: 1.25rem; color: #0984e3; margin-bottom: 6px;">🛠️ 美容師国家試験Pro<br>統合教員・管理者ポータル</h2>
     <p style="font-size: 0.8rem; color: #64748b; margin-bottom: 20px;">教員専用シリアルコードを入力してログインしてください</p>
     <form id="teacher-login-form" onsubmit="handleTeacherLogin(event)">
-      <input type="password" id="teacher-pass-input" placeholder="教員コードを入力" required style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.95rem; text-align:center; box-sizing:border-box; margin-bottom:12px;">
+      <input type="password" id="teacher-pass-input" placeholder="教員コードを入力" autocomplete="off" required style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.95rem; text-align:center; box-sizing:border-box; margin-bottom:12px;">
       <button type="submit" class="btn" style="width:100%; padding:11px; background:#0984e3; color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">ログインして管理画面を開く</button>
       <div id="auth-error-msg" style="color:#e74c3c; font-size:0.8rem; margin-top:10px; display:none;"></div>
     </form>
@@ -547,15 +553,45 @@ width: 100%;
   <!-- 📋 Sub-view 2: 問題分析コンテナ（-教科担当-） -->
   <div id="view-analysis-container-4choice" style="display: none;">
     <div class="card-panel">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:6px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
         <h4 style="margin:0; font-size:0.95rem; color:#1e293b;">📋 55問 設問別正解率グリッド</h4>
-        <span style="font-size:0.72rem; color:#64748b;">🟩 80%以上（基本） / ⬜ 60〜79% / 🟥 60%未満（要注意）</span>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <label for="analysis-item-subject-select-4choice" style="font-size:0.72rem; font-weight:bold; color:#475569;">科目絞り込み:</label>
+          <select id="analysis-item-subject-select-4choice" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem;">
+            <option value="">全科目 (問1〜55)</option>
+          </select>
+          <span style="font-size:0.72rem; color:#64748b;">🟩 80%以上（基本） / ⬜ 60〜79% / 🟥 60%未満（要注意）</span>
+        </div>
       </div>
       <div style="background:#fff3f3; border:1px solid #ffccd5; padding:12px; border-radius:8px; margin-bottom:14px;">
-        <div style="font-size:0.8rem; font-weight:bold; color:#e74c3c; margin-bottom:4px;">⚠️ 全体正解率ワースト5問題（高難易度・要注意）</div>
+        <div style="font-size:0.8rem; font-weight:bold; color:#e74c3c; margin-bottom:4px;">⚠️ 正解率ワースト5問題（高難易度・要注意）</div>
         <div id="worst-questions-list" style="font-size:0.78rem; color:#2c3e50;">集計中...</div>
       </div>
       <div id="question-grid-container" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(66px, 1fr)); gap:6px;"></div>
+    </div>
+
+    <!-- 📚 科目別 正解率・達成度分析 -->
+    <div class="card-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+        <h4 style="margin:0; font-size:0.95rem; color:#1e293b;">📚 科目別 正解率・達成度分析</h4>
+        <select id="analysis-subject-select-4choice" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem;">
+          <option value="all">全科目 (総合平均)</option>
+        </select>
+      </div>
+      <div id="subject-achievement-summary-4choice" style="font-size:0.8rem; color:#334155; margin-bottom:10px;"></div>
+      <div style="overflow-x:auto;">
+        <table style="width:100%; border-collapse:collapse; font-size:0.78rem; margin-top:0;">
+          <thead>
+            <tr style="background:#f8fafc; border-bottom:2px solid #cbd5e1;">
+              <th style="padding:8px; text-align:left;">コード / 識別情報</th>
+              <th style="padding:8px; text-align:left;">学校 / クラス</th>
+              <th style="padding:8px; text-align:center;">対象回</th>
+              <th style="padding:8px; text-align:right;">科目正答率</th>
+            </tr>
+          </thead>
+          <tbody id="subject-achievement-tbody-4choice"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
@@ -723,6 +759,11 @@ width: 100%;
   <script src="../js/past_exam_answers.js"></script>
 
   <script>
+    // 🔒 クリックジャッキング多層防御（iframe内での強制表示を遮断）
+    if (window.top !== window.self) {
+      window.top.location = window.self.location;
+    }
+
     // 1. 共通定数・状態変数（参照エラー防止のため最上部に配置）
     const PAGE_SIZE = 30;
     let currentPage = 1;
@@ -2356,9 +2397,49 @@ function render4ChoiceStudentTable() {
   });
 }
 
+// 4択問題分析用：科目セレクトボックスの初期化と双方向連動
+let is4ChoiceSubjectSyncBound = false;
+
+function init4ChoiceSubjectSelectors() {
+  const subjects = typeof PAST_EXAM_SUBJECTS !== 'undefined' ? PAST_EXAM_SUBJECTS : [];
+  const itemSel = document.getElementById('analysis-item-subject-select-4choice');
+  const subSel = document.getElementById('analysis-subject-select-4choice');
+
+  if (itemSel && itemSel.options.length <= 1) {
+    subjects.forEach(subj => {
+      const opt = document.createElement('option');
+      opt.value = String(subj.id);
+      opt.textContent = `${subj.id}. ${subj.shortName || subj.name} (問${subj.startQ}〜${subj.endQ})`;
+      itemSel.appendChild(opt);
+    });
+  }
+
+  if (subSel && subSel.options.length <= 1) {
+    subjects.forEach(subj => {
+      const opt = document.createElement('option');
+      opt.value = String(subj.id);
+      opt.textContent = `${subj.id}. ${subj.shortName || subj.name}`;
+      subSel.appendChild(opt);
+    });
+  }
+
+  if (!is4ChoiceSubjectSyncBound && itemSel && subSel) {
+    is4ChoiceSubjectSyncBound = true;
+    itemSel.addEventListener('change', (e) => {
+      subSel.value = e.target.value === '' ? 'all' : e.target.value;
+      renderAll4ChoiceAnalysis();
+    });
+    subSel.addEventListener('change', (e) => {
+      itemSel.value = e.target.value === 'all' ? '' : e.target.value;
+      renderAll4ChoiceAnalysis();
+    });
+  }
+}
+
 function renderAll4ChoiceAnalysis() {
   if (typeof init4ChoiceRoundSelector === 'function') init4ChoiceRoundSelector();
   if (typeof populate4ChoiceSchoolFilter === 'function') populate4ChoiceSchoolFilter();
+  init4ChoiceSubjectSelectors();
 
   // サブタブ1「学生一覧」のデータ更新
   render4ChoiceStudentTable();
@@ -2435,17 +2516,26 @@ function renderAll4ChoiceAnalysis() {
     badge.innerText = `対象回答データ: ${targetRecords.length}件` + (selectedRound ? `（第${selectedRound}回）` : '（全回）');
   }
 
-  renderExamAnalysisGrid(targetRecords, selectedRound);
+  const selectedSubjectId = document.getElementById('analysis-item-subject-select-4choice')?.value || '';
+  renderExamAnalysisGrid(targetRecords, selectedRound, selectedSubjectId);
+  renderSubjectAchievement4Choice(targetRecords, selectedRound);
   renderTogetherProblemsAdmin(targetRecords, selectedRound);
   renderStatisticsAdmin(allRecords, targetRecords, selectedRound);
 }
 
-    // 1. 📋 Sub-view 2: 55問 設問別正解率グリッド & ワースト5 (安全設計・空データガード追加)
-function renderExamAnalysisGrid(targetRecords, selectedRound) {
+// 1. 📋 Sub-view 2: 設問別正解率グリッド & ワースト5（科目絞り込み対応）
+function renderExamAnalysisGrid(targetRecords, selectedRound, selectedSubjectId = '') {
   const container = document.getElementById('question-grid-container');
   const worstEl = document.getElementById('worst-questions-list');
   if (!container || !worstEl) return;
   container.innerHTML = '';
+
+  const subjects = typeof PAST_EXAM_SUBJECTS !== 'undefined' ? PAST_EXAM_SUBJECTS : [];
+  const matchedSubj = selectedSubjectId
+    ? subjects.find(s => String(s.id) === String(selectedSubjectId))
+    : null;
+  const startQ = matchedSubj ? Number(matchedSubj.startQ) : 1;
+  const endQ = matchedSubj ? Number(matchedSubj.endQ) : 55;
 
   const totalSubmits = targetRecords.length;
   const correctCounts = new Array(56).fill(0);
@@ -2453,14 +2543,14 @@ function renderExamAnalysisGrid(targetRecords, selectedRound) {
   if (totalSubmits > 0) {
     targetRecords.forEach(rec => {
       const wrongList = Array.isArray(rec.wrongList) ? rec.wrongList : [];
-      for (let q = 1; q <= 55; q++) {
+      for (let q = startQ; q <= endQ; q++) {
         if (!wrongList.includes(q)) correctCounts[q]++;
       }
     });
   }
 
   const accList = [];
-  for (let q = 1; q <= 55; q++) {
+  for (let q = startQ; q <= endQ; q++) {
     const hasData = totalSubmits > 0;
     const acc = hasData ? Math.round((correctCounts[q] / totalSubmits) * 1000) / 10 : null;
     if (hasData) accList.push({ qNum: q, acc });
@@ -2483,6 +2573,107 @@ function renderExamAnalysisGrid(targetRecords, selectedRound) {
       `<span style="display:inline-block; margin-right:14px;"><b>${idx + 1}位: 問${item.qNum}</b> (正解率 <span style="color:#b91c1c; font-weight:bold;">${item.acc}%</span>)</span>`
     ).join('');
   }
+}
+
+// 1.5 📚 Sub-view 2: 科目別 正解率・達成度分析
+function renderSubjectAchievement4Choice(targetRecords, selectedRound) {
+  const summaryEl = document.getElementById('subject-achievement-summary-4choice');
+  const tbody = document.getElementById('subject-achievement-tbody-4choice');
+  const subSel = document.getElementById('analysis-subject-select-4choice');
+  if (!summaryEl || !tbody) return;
+
+  const selectedSubId = subSel ? subSel.value : 'all';
+  const subjects = typeof PAST_EXAM_SUBJECTS !== 'undefined' ? PAST_EXAM_SUBJECTS : [];
+  const matchedSubj = (selectedSubId && selectedSubId !== 'all')
+    ? subjects.find(s => String(s.id) === String(selectedSubId))
+    : null;
+
+  const studentMetaMap = {};
+  aggregatedStudents.forEach(s => {
+    studentMetaMap[s.id] = {
+      code: s.code || s.email || '',
+      studentName: s.studentName || '',
+      school: s.school || '未設定',
+      className: s.className || '一般'
+    };
+  });
+
+  if (!targetRecords || targetRecords.length === 0) {
+    summaryEl.innerHTML = '集計対象の回答データがありません。';
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#94a3b8; padding:14px;">対象データがありません。</td></tr>';
+    return;
+  }
+
+  let accSum = 0;
+  let validCount = 0;
+  const rowsData = [];
+
+  targetRecords.forEach(rec => {
+    let rate = null;
+    if (matchedSubj) {
+      const maxScore = Number(matchedSubj.endQ) - Number(matchedSubj.startQ) + 1;
+      const score = (rec.subjectScores && rec.subjectScores[matchedSubj.id] !== undefined)
+        ? Number(rec.subjectScores[matchedSubj.id])
+        : null;
+      if (maxScore > 0 && score !== null && Number.isFinite(score)) {
+        rate = Math.round((score / maxScore) * 1000) / 10;
+      }
+    } else {
+      if (rec.totalAccuracy !== undefined && rec.totalAccuracy !== null && Number.isFinite(Number(rec.totalAccuracy))) {
+        rate = Math.round(Number(rec.totalAccuracy) * 10) / 10;
+      } else {
+        const maxScore = 55;
+        const score = Number(rec.totalScore || 0);
+        rate = Math.round((score / maxScore) * 1000) / 10;
+      }
+    }
+
+    if (rate !== null) {
+      accSum += rate;
+      validCount++;
+    }
+
+    const meta = studentMetaMap[rec.userId] || {};
+    rowsData.push({
+      code: rec.serialCode || meta.code || '',
+      studentName: meta.studentName || '',
+      school: meta.school || rec.school || '未設定',
+      className: meta.className || '一般',
+      round: rec.round,
+      rate
+    });
+  });
+
+  const avgRate = validCount > 0 ? Math.round((accSum / validCount) * 10) / 10 : 0;
+  const subjectLabel = matchedSubj
+    ? `${matchedSubj.id}. ${matchedSubj.shortName || matchedSubj.name}`
+    : '全科目 (総合平均)';
+  const roundLabel = selectedRound ? `第${selectedRound}回` : '全回集計';
+
+  summaryEl.innerHTML = `
+    <b>対象科目:</b> ${escapeHTML(subjectLabel)}（${escapeHTML(roundLabel)}） /
+    <b>平均正答率:</b> <span style="color:#0984e3; font-weight:bold;">${avgRate}%</span> /
+    <b>対象データ数:</b> ${validCount}件
+  `;
+
+  rowsData.sort((a, b) => (b.rate ?? -1) - (a.rate ?? -1));
+
+  tbody.innerHTML = rowsData.map(r => {
+    const rateText = r.rate !== null ? `${r.rate}%` : '--';
+    const rateColor = r.rate === null ? '#94a3b8' : (r.rate >= 60 ? '#15803d' : '#b91c1c');
+    const codeLine = r.studentName && r.studentName !== r.code
+      ? `<b>${escapeHTML(r.code)}</b><br><span style="font-size:0.68rem; color:#64748b;">${escapeHTML(r.studentName)}</span>`
+      : `<b>${escapeHTML(r.code || '-')}</b>`;
+    const belongLine = `${escapeHTML(r.school)} / ${escapeHTML(r.className)}`;
+    return `
+      <tr>
+        <td style="padding:8px;">${codeLine}</td>
+        <td style="padding:8px;">${belongLine}</td>
+        <td style="padding:8px; text-align:center;">第${escapeHTML(String(r.round))}回</td>
+        <td style="padding:8px; text-align:right; font-weight:bold; color:${rateColor};">${rateText}</td>
+      </tr>
+    `;
+  }).join('');
 }
 
 // 2. 🤝 Sub-view 3: 皆が苦手な問題（正解率60%未満の科目別抽出）
@@ -2530,13 +2721,13 @@ function renderTogetherProblemsAdmin(targetRecords, selectedRound) {
     const inner = items.length === 0
       ? '<div style="font-size:0.74rem; color:#15803d; padding:4px 0;">🎉 正解率60%未満の苦手問題はありません</div>'
       : '<div style="display:flex; flex-wrap:wrap; gap:5px; margin-top:6px;">' +
-        items.map(it => `<span style="background:#fff; border:1px solid #74b9ff; color:#0369a1; padding:3px 7px; border-radius:6px; font-size:0.74rem; font-weight:bold;">第${it.round}回 問${it.qNum} <small>(${it.rate}%)</small></span>`).join('') +
+        items.map(it => `<span style="background:#fff; border:1px solid #74b9ff; color:#0369a1; padding:3px 7px; border-radius:6px; font-size:0.74rem; font-weight:bold;">第${escapeHTML(String(it.round))}回 問${Number(it.qNum)} <small>(${Number(it.rate)}%)</small></span>`).join('') +
         '</div>';
 
     return `
       <div style="background:${bg}; border:1px solid ${border}; border-radius:10px; padding:10px 12px;">
         <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.82rem; font-weight:bold; color:#1e293b; border-bottom:1px solid #e2e8f0; padding-bottom:5px; margin-bottom:5px;">
-          <span>${subj.id}. ${escapeHTML(subj.name)}</span>
+          <span>${escapeHTML(String(subj.id))}. ${escapeHTML(subj.name)}</span>
           <span style="font-size:0.7rem; background:${items.length > 0 ? '#0984e3' : '#94a3b8'}; color:white; padding:2px 7px; border-radius:10px;">${items.length}問</span>
         </div>
         ${inner}
