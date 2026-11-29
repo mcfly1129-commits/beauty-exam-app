@@ -647,6 +647,76 @@ width: 100%;
   </div>
 </div>
 
+<!-- 📝 受講生詳細カルテ モーダル (4択過去問個別分析専用) -->
+<div id="student-detail-modal-4choice" class="modal-overlay" onclick="close4ChoiceStudentModal()">
+  <div class="modal-body" onclick="event.stopPropagation()">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #0984e3; padding-bottom:8px; margin-bottom:12px;">
+      <h3 style="margin:0; color:#1e293b; font-size:1.1rem;">📝 過去問 個別詳細カルテ</h3>
+      <button onclick="close4ChoiceStudentModal()" style="background:none; border:none; font-size:1.2rem; cursor:pointer; font-weight:bold; color:#64748b;">✕</button>
+    </div>
+
+    <!-- 上部ステータス表示エリア -->
+    <div style="background:#f8fafc; border:1px solid #e2e8f0; padding:12px; border-radius:8px; margin-bottom:12px; font-size:0.78rem; line-height:1.6; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <div style="flex:1; min-width:200px;">
+        <div><b>シリアルコード:</b> <span id="modal-4c-code" style="color:#0984e3; font-weight:bold;">-</span></div>
+        <div><b>所属:</b> <span id="modal-4c-belong">-</span></div>
+        <div><b>最終活動日時:</b> <span id="modal-4c-lasttime">-</span></div>
+        <div style="margin-top:4px; display:flex; gap:12px; flex-wrap:wrap;">
+          <span><b>総合ランク:</b> <span id="modal-4c-rank" style="font-weight:bold;">-</span></span>
+          <span><b>総合正答率:</b> <span id="modal-4c-acc" style="color:#0984e3; font-weight:bold;">--%</span></span>
+        </div>
+      </div>
+      <div style="text-align:right; background:#fff; border:1px solid #e2e8f0; padding:8px 14px; border-radius:8px; flex-shrink:0;">
+        <div style="font-size:0.7rem; color:#64748b; font-weight:bold;">重要復習問題</div>
+        <div style="font-size:1.1rem; font-weight:bold; color:#e74c3c;"><span id="modal-4c-abs-count">0</span> 問</div>
+      </div>
+    </div>
+
+    <!-- 過去問実施・得点記録一覧 -->
+    <div style="font-size:0.85rem; font-weight:bold; margin-bottom:6px; color:#1e293b;">📋 過去問実施・得点記録一覧</div>
+    <div style="max-height:200px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px; margin-bottom:12px;">
+      <table style="width:100%; border-collapse:collapse; font-size:0.78rem; margin-top:0;">
+        <thead>
+          <tr style="background:#f1f5f9;">
+            <th style="padding:8px; text-align:center;">実施回</th>
+            <th style="padding:8px; text-align:center;">重要復習問数</th>
+            <th style="padding:8px; text-align:center;">総合得点</th>
+            <th style="padding:8px; text-align:center;">正答率</th>
+            <th style="padding:8px; text-align:center;">誤答問題数</th>
+          </tr>
+        </thead>
+        <tbody id="modal-4c-detail-table-body"></tbody>
+      </table>
+    </div>
+
+    <!-- 重要復習問題一覧 -->
+    <div style="font-size:0.85rem; font-weight:bold; color:#e74c3c;">🔥 重要復習問題 一覧</div>
+    <div style="font-size:0.7rem; color:#64748b; margin-bottom:4px;">※本人が誤答し、かつ集団正解率が80%以上の要復習問</div>
+    <div id="modal-4c-wrong-questions-box" style="background:#fff5f5; border:1px solid #ffccd5; padding:8px; border-radius:8px; min-height:44px; max-height:110px; overflow-y:auto; margin-bottom:14px;">
+      なし
+    </div>
+
+    <!-- 累積分析グラフ（科目別レーダー＆実施履歴推移） -->
+    <div style="font-size:0.85rem; font-weight:bold; color:#1e293b; border-top:1px solid #e2e8f0; padding-top:10px; margin-bottom:8px;">📊 学生の累積分析</div>
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:12px; margin-bottom:14px;">
+      <div style="background:white; border:1px solid #e2e8f0; border-radius:8px; padding:10px;">
+        <div style="font-size:0.78rem; font-weight:bold; color:#0984e3; margin-bottom:6px; text-align:center;">🎯 科目別『平均正答率』</div>
+        <div style="position:relative; height:210px; width:100%;">
+          <canvas id="modal4ChoiceRadarChart"></canvas>
+        </div>
+      </div>
+      <div style="background:white; border:1px solid #e2e8f0; border-radius:8px; padding:10px;">
+        <div style="font-size:0.78rem; font-weight:bold; color:#0984e3; margin-bottom:6px; text-align:center;">📈 実施履歴の推移</div>
+        <div style="position:relative; height:210px; width:100%;">
+          <canvas id="modal4ChoiceLineChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <button onclick="close4ChoiceStudentModal()" class="btn" style="width:100%; padding:10px; background:#0984e3; color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">閉じる</button>
+  </div>
+</div>
+
   <script src="../js/supabase_client.js"></script>
   <script src="../js/auth.js"></script>
   <script src="../js/questions_database.js"></script>
@@ -1004,6 +1074,13 @@ function drawStudentRadarChart(mySubjects = {}) {
       renderAll4ChoiceAnalysis();
     });
   }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeStudentModal();
+      close4ChoiceStudentModal();
+    }
+  });
 
   const currentUser = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
   if (currentUser && (currentUser.role === 'teacher' || currentUser.role === 'admin')) {
@@ -2043,9 +2120,42 @@ function buildNormalized4ChoiceRecords() {
   return Object.values(latestMap);
 }
 
-function getRankLabel(acc) {
-  return getSelfGrowthRank(acc, 'accuracy');
+// GAS版準拠：4択過去問用のランク判定（S〜D + ラベル）
+function getRankLabel(accuracy) {
+  const acc = Number(accuracy || 0);
+  if (acc >= 80) return '<span style="color:#27ae60;">S (合格圏内)</span>';
+  if (acc >= 70) return '<span style="color:#2980b9;">A (順調)</span>';
+  if (acc >= 60) return '<span style="color:#f39c12;">B (目安突破)</span>';
+  if (acc >= 54) return '<span style="color:#d35400;">C (あと一歩)</span>';
+  return '<span style="color:#c0392b;">D (要復習)</span>';
 }
+
+// 4択過去問カルテ用チャートインスタンス変数
+let modal4ChoiceRadarChartInstance = null;
+let modal4ChoiceLineChartInstance = null;
+
+// 60%合格ライン描画プラグイン（GAS版互換）
+const passLinePlugin4Choice = {
+  id: 'passLinePlugin4Choice',
+  afterDraw(chart) {
+    if (chart.scales && chart.scales.y) {
+      const ctx = chart.ctx;
+      const yVal = chart.scales.y.getPixelForValue(60);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(chart.chartArea.left, yVal);
+      ctx.lineTo(chart.chartArea.right, yVal);
+      ctx.strokeStyle = '#ff7675';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.stroke();
+      ctx.fillStyle = '#ff7675';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText('60% 合格ライン', chart.chartArea.left + 5, yVal - 5);
+      ctx.restore();
+    }
+  }
+};
 
 function calcMean(arr) {
   if (!arr || arr.length === 0) return 0;
@@ -2096,12 +2206,9 @@ function switch4ChoiceSubTab(tabName) {
 
 // 👥 過去問受講生一覧テーブル ＆ サマリーバッジ描画ロジック
 function render4ChoiceStudentTable() {
-  const tbody = document.getElementById('student-table-body-4choice');
-  if (!tbody) return;
-
   const allRecords = typeof buildNormalized4ChoiceRecords === 'function' ? buildNormalized4ChoiceRecords() : [];
   
-  // 受講生ごとの過去問実施ログを集計
+  // 受講生ごとの過去問実施ログを集計（GAS版と同じ通算正答率＆最新回情報も保持）
   const studentMap = {};
   aggregatedStudents.forEach(s => {
     studentMap[s.id] = {
@@ -2111,7 +2218,9 @@ function render4ChoiceStudentTable() {
       className: s.className || '一般',
       studentName: s.studentName || s.code || '受講生',
       roundsCount: 0,
-      totalAccuracySum: 0,
+      totalScoreSum: 0,
+      latestRound: '',
+      latestAccuracy: '-',
       lastSubmitTime: null,
       lastTimestampMs: 0
     };
@@ -2120,17 +2229,23 @@ function render4ChoiceStudentTable() {
   allRecords.forEach(r => {
     if (studentMap[r.userId]) {
       studentMap[r.userId].roundsCount++;
-      studentMap[r.userId].totalAccuracySum += Number(r.totalAccuracy || 0);
+      studentMap[r.userId].totalScoreSum += Number(r.totalScore || 0);
       const t = new Date(r.createdAt).getTime();
-      if (t > studentMap[r.userId].lastTimestampMs) {
+      if (!isNaN(t) && t > studentMap[r.userId].lastTimestampMs) {
         studentMap[r.userId].lastTimestampMs = t;
         studentMap[r.userId].lastSubmitTime = r.createdAt;
+        studentMap[r.userId].latestRound = r.round;
+        studentMap[r.userId].latestAccuracy = `${r.totalAccuracy}%`;
       }
     }
   });
 
+  const tbody = document.getElementById('student-table-body-4choice');
+  if (!tbody) return;
+
   const studentsList = Object.values(studentMap).map(s => {
-    const avgAcc = s.roundsCount > 0 ? Math.round((s.totalAccuracySum / s.roundsCount) * 10) / 10 : 0;
+    const totalQuestions = s.roundsCount * 55;
+    const avgAcc = totalQuestions > 0 ? Math.round((s.totalScoreSum / totalQuestions) * 1000) / 10 : 0;
     return { ...s, overallAccuracy: avgAcc };
   });
 
@@ -2218,15 +2333,24 @@ function render4ChoiceStudentTable() {
       statusBadge = '<span style="color:#d48806; font-weight:bold;">🟡 注意 (正答率低)</span>';
     }
 
-    const rankLabel = s.roundsCount > 0 && typeof getRankLabel === 'function' ? getRankLabel(s.overallAccuracy) : '-';
+    let accuracyDisplay = '<span style="color:#94a3b8; font-size:0.75rem;">未実施</span>';
+    if (s.roundsCount > 0) {
+      const rankHtml = getRankLabel(s.overallAccuracy);
+      accuracyDisplay = `
+        <div>
+          <div><b style="font-size:0.9rem; color:#d35400;">${s.overallAccuracy}%</b> &nbsp; ${rankHtml}</div>
+          ${s.latestRound ? `<div style="font-size:0.68rem; color:#64748b; margin-top:2px;">(最新: 第${escapeHTML(String(s.latestRound))}回 ${escapeHTML(s.latestAccuracy)})</div>` : ''}
+        </div>
+      `;
+    }
 
     tr.innerHTML = `
       <td><b>${escapeHTML(s.code)}</b><br><span style="font-size:0.68rem; color:#64748b;">${escapeHTML(s.studentName)}</span></td>
       <td><b>${escapeHTML(s.school)}</b><br><span style="font-size:0.68rem; color:#64748b;">${escapeHTML(s.className)}</span></td>
       <td><b>${s.roundsCount}</b> / 14回分</td>
-      <td><b style="color:#0984e3;">${rankLabel}</b> <small style="color:#64748b;">(${s.overallAccuracy}%)</small></td>
+      <td>${accuracyDisplay}</td>
       <td>${statusBadge}</td>
-      <td style="text-align:center;"><button onclick="openStudentModal('${escapeHTML(s.id)}')" style="padding:4px 8px; font-size:0.75rem; background:#0984e3; color:white; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">詳細カルテ</button></td>
+      <td style="text-align:center;"><button onclick="open4ChoiceStudentModal('${escapeHTML(s.id)}')" style="padding:4px 8px; font-size:0.75rem; background:#0984e3; color:white; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">詳細カルテ</button></td>
     `;
     tbody.appendChild(tr);
   });
@@ -2290,11 +2414,11 @@ function renderAll4ChoiceAnalysis() {
 
     const avgAcc = s.roundsCount > 0 ? Math.round((s.totalAccuracySum / s.roundsCount) * 10) / 10 : 0;
     let statusCode = 'alert-green';
-    if (!s.lastTimestampMs || s.roundsCount === 0 || (nowMs - s.lastTimestampMs >= fourteenDaysMs)) {
-      statusCode = 'alert-red';
-    } else if (avgAcc < 60) {
-      statusCode = 'alert-yellow';
-    }
+  if (!s.lastTimestampMs || s.roundsCount === 0) {
+    statusCode = 'alert-red';
+  } else if ((nowMs - s.lastTimestampMs >= fourteenDaysMs) || avgAcc < 60) {
+    statusCode = 'alert-yellow';
+  }
 
     if (selectedStatus && statusCode !== selectedStatus) return;
     matchedUserIds.add(s.id);
@@ -2505,6 +2629,207 @@ function renderStatisticsAdmin(allRecords, targetRecords, selectedRound) {
         maintainAspectRatio: false,
         scales: { r: { min: 0, max: 100, ticks: { stepSize: 25 } } }
       }
+    });
+  }
+}
+
+// 📝 4択過去問 詳細カルテモーダルを開く
+function open4ChoiceStudentModal(studentId) {
+  const student = aggregatedStudents.find(s => String(s.id) === String(studentId));
+  if (!student) return;
+
+  const allRecords = buildNormalized4ChoiceRecords();
+  const studentRecords = allRecords.filter(r => String(r.userId) === String(studentId));
+
+  // 基本情報のセット
+  document.getElementById('modal-4c-code').textContent = student.code || student.email || '-';
+  document.getElementById('modal-4c-belong').textContent = `${student.school || '未設定'} ${student.className || '一般'} (${student.studentName || '-'})`;
+
+  // 実施回ごとのデータを整理
+  let totalScoreSum = 0;
+  let lastTimeStr = '未提出';
+  let lastTimeMs = 0;
+
+  studentRecords.forEach(r => {
+    totalScoreSum += Number(r.totalScore || 0);
+    const d = new Date(r.createdAt);
+    if (!isNaN(d.getTime()) && d.getTime() >= lastTimeMs) {
+      lastTimeMs = d.getTime();
+      lastTimeStr = `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+  });
+
+  const roundsCount = studentRecords.length;
+  const overallAcc = roundsCount > 0 ? Math.round((totalScoreSum / (roundsCount * 55)) * 1000) / 10 : 0;
+
+  document.getElementById('modal-4c-lasttime').textContent = lastTimeStr;
+  document.getElementById('modal-4c-rank').innerHTML = roundsCount > 0 ? getRankLabel(overallAcc) : '-';
+  document.getElementById('modal-4c-acc').textContent = roundsCount > 0 ? `${overallAcc}%` : '--%';
+
+  // 回ごとの集団正解率（80%以上判定用）を算出
+  const recordsByRound = {};
+  allRecords.forEach(r => {
+    if (!recordsByRound[r.round]) recordsByRound[r.round] = [];
+    recordsByRound[r.round].push(r);
+  });
+
+  const tbody = document.getElementById('modal-4c-detail-table-body');
+  tbody.innerHTML = '';
+  const absReviewItems = [];
+
+  if (roundsCount === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" style="color:#94a3b8; padding:12px; text-align:center;">提出された過去問記録はありません。</td></tr>';
+  } else {
+    const sortedRecords = studentRecords.slice().sort((a, b) => Number(b.round) - Number(a.round));
+    sortedRecords.forEach(rec => {
+      const wrongList = Array.isArray(rec.wrongList) ? rec.wrongList : [];
+      const roundGroup = recordsByRound[rec.round] || [];
+      const groupTotal = roundGroup.length;
+
+      let roundAbsCount = 0;
+      if (groupTotal > 0) {
+        wrongList.forEach(qNum => {
+          let correctCnt = 0;
+          roundGroup.forEach(gr => {
+            if (!Array.isArray(gr.wrongList) || !gr.wrongList.includes(qNum)) correctCnt++;
+          });
+          const rate = Math.round((correctCnt / groupTotal) * 1000) / 10;
+          if (rate >= 80.0) {
+            roundAbsCount++;
+            absReviewItems.push({ round: rec.round, qNum, rate });
+          }
+        });
+      }
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td style="text-align:center;"><b>第${escapeHTML(String(rec.round))}回</b></td>
+        <td style="text-align:center;"><b style="color:#e74c3c;">${roundAbsCount} 問</b></td>
+        <td style="text-align:center;"><b>${Number(rec.totalScore || 0)}</b> / 55点</td>
+        <td style="text-align:center;"><b>${Number(rec.totalAccuracy || 0)}%</b></td>
+        <td style="text-align:center;"><span style="color:#e74c3c; font-weight:bold;">${wrongList.length} 問</span></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // 重要復習問題数と一覧バッジの描画
+  document.getElementById('modal-4c-abs-count').textContent = absReviewItems.length;
+  const wrongBox = document.getElementById('modal-4c-wrong-questions-box');
+  if (absReviewItems.length === 0) {
+    wrongBox.innerHTML = '<div style="color:#27ae60; text-align:center; padding:8px; font-size:0.75rem; font-weight:bold;">🎉 重要復習問題はありません</div>';
+  } else {
+    absReviewItems.sort((a, b) => Number(b.round) - Number(a.round) || a.qNum - b.qNum);
+    wrongBox.innerHTML = '<div style="display:flex; flex-wrap:wrap; gap:5px;">' +
+      absReviewItems.map(item => `
+        <span style="background:#ffffff; border:1px solid #ff7675; color:#c0392b; padding:3px 7px; border-radius:6px; font-size:0.72rem; font-weight:bold; display:inline-block;">
+          第${escapeHTML(String(item.round))}回 問${Number(item.qNum)} <small style="font-weight:normal; color:#64748b;">(${Number(item.rate)}%)</small>
+        </span>
+      `).join('') +
+      '</div>';
+  }
+
+  // グラフ描画
+  render4ChoiceModalCharts(studentRecords);
+
+  const modal = document.getElementById('student-detail-modal-4choice');
+  if (modal) modal.style.display = 'flex';
+}
+
+function close4ChoiceStudentModal() {
+  const modal = document.getElementById('student-detail-modal-4choice');
+  if (modal) modal.style.display = 'none';
+}
+
+function render4ChoiceModalCharts(studentRecords) {
+  const subjects = typeof PAST_EXAM_SUBJECTS !== 'undefined' ? PAST_EXAM_SUBJECTS : [];
+  const labels = subjects.length > 0
+    ? subjects.map(s => s.shortName || s.name)
+    : ["関係法規・制度", "運営管理", "公衆・環境", "感染症", "衛生管理技術", "人体の構造及び機能", "皮膚科学", "香粧品化学", "文化論", "美容技術理論"];
+
+  const mySubAcc = [];
+  if (subjects.length > 0) {
+    subjects.forEach(subj => {
+      const maxScore = subj.endQ - subj.startQ + 1;
+      if (studentRecords.length === 0 || maxScore <= 0) {
+        mySubAcc.push(0);
+      } else {
+        let sumPct = 0;
+        studentRecords.forEach(rec => {
+          const sc = (rec.subjectScores && rec.subjectScores[subj.id]) ? Number(rec.subjectScores[subj.id]) : 0;
+          sumPct += (sc / maxScore) * 100;
+        });
+        mySubAcc.push(Math.round((sumPct / studentRecords.length) * 10) / 10);
+      }
+    });
+  } else {
+    for (let i = 0; i < 10; i++) mySubAcc.push(0);
+  }
+
+  // 1. 科目別『平均正答率』レーダーチャート
+  if (modal4ChoiceRadarChartInstance) {
+    modal4ChoiceRadarChartInstance.destroy();
+    modal4ChoiceRadarChartInstance = null;
+  }
+  const radarCanvas = document.getElementById('modal4ChoiceRadarChart');
+  if (radarCanvas) {
+    modal4ChoiceRadarChartInstance = new Chart(radarCanvas.getContext('2d'), {
+      type: 'radar',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: '学生の平均正答率 (%)',
+          data: mySubAcc,
+          backgroundColor: 'rgba(250, 177, 160, 0.3)',
+          borderColor: 'rgba(211, 84, 0, 1)',
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: { r: { min: 0, max: 100, ticks: { stepSize: 20 } } },
+        plugins: { legend: { display: false } }
+      }
+    });
+  }
+
+  // 2. 実施履歴の推移 折れ線グラフ（直近10件・送信日時昇順）
+  const historyList = studentRecords.slice().sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)).slice(-10);
+  const timeLabels = historyList.map(h => {
+    const d = new Date(h.createdAt);
+    const datePart = !isNaN(d.getTime()) ? ` (${d.getMonth() + 1}/${d.getDate()})` : '';
+    return `第${h.round}回${datePart}`;
+  });
+  const historyAcc = historyList.map(h => Number(h.totalAccuracy || 0));
+
+  if (modal4ChoiceLineChartInstance) {
+    modal4ChoiceLineChartInstance.destroy();
+    modal4ChoiceLineChartInstance = null;
+  }
+  const lineCanvas = document.getElementById('modal4ChoiceLineChart');
+  if (lineCanvas) {
+    modal4ChoiceLineChartInstance = new Chart(lineCanvas.getContext('2d'), {
+      type: 'line',
+      data: {
+        labels: timeLabels,
+        datasets: [{
+          label: '総合正答率 (%)',
+          data: historyAcc,
+          borderColor: '#0984e3',
+          backgroundColor: 'rgba(9, 132, 227, 0.1)',
+          borderWidth: 2,
+          fill: true,
+          tension: 0.2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: { y: { min: 0, max: 100 } },
+        plugins: { legend: { display: false } }
+      },
+      plugins: [passLinePlugin4Choice]
     });
   }
 }
