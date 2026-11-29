@@ -1059,12 +1059,37 @@ function drawStudentRadarChart(mySubjects = {}) {
     });
   }
 
+  const codesTableBody = document.getElementById('codes-table-body');
+  if (codesTableBody) {
+    codesTableBody.addEventListener('click', (e) => {
+      const btn = e.target.closest('.btn-toggle-code-status');
+      if (!btn) return;
+      toggleSerialCodeStatus(btn.dataset.codeId, btn.dataset.nextState === 'true');
+    });
+  }
+
   const studentTableBody = document.getElementById('student-table-body');
   if (studentTableBody) {
     studentTableBody.addEventListener('click', (e) => {
-      const btn = e.target.closest('.btn-edit-ident');
-      if (!btn) return;
-      editStudentIdentifier(btn.dataset.userId, btn.dataset.currentIdent);
+      const editBtn = e.target.closest('.btn-edit-ident');
+      if (editBtn) {
+        editStudentIdentifier(editBtn.dataset.userId, editBtn.dataset.currentIdent);
+        return;
+      }
+      const detailBtn = e.target.closest('.btn-open-2choice-modal');
+      if (detailBtn) {
+        openStudentModal(detailBtn.dataset.studentId);
+      }
+    });
+  }
+
+  const studentTableBody4Choice = document.getElementById('student-table-body-4choice');
+  if (studentTableBody4Choice) {
+    studentTableBody4Choice.addEventListener('click', (e) => {
+      const detailBtn = e.target.closest('.btn-open-4choice-modal');
+      if (detailBtn) {
+        open4ChoiceStudentModal(detailBtn.dataset.studentId);
+      }
     });
   }
 
@@ -1161,12 +1186,24 @@ function drawStudentRadarChart(mySubjects = {}) {
     }
 
     async function refreshAllAdminData() {
-      await Promise.all([
-        loadAdminDashboardSummary(),
-        loadSerialCodesTable()
-      ]);
-      if (currentAdminTab === '2choice') render2ChoiceDashboard();
-      if (currentAdminTab === '4choice') renderAll4ChoiceAnalysis();
+      const btn = document.getElementById('btn-recalculate');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ 更新・再計算中...';
+      }
+      try {
+        await Promise.all([
+          loadAdminDashboardSummary(),
+          loadSerialCodesTable()
+        ]);
+        if (currentAdminTab === '2choice') render2ChoiceDashboard();
+        if (currentAdminTab === '4choice') renderAll4ChoiceAnalysis();
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '🔄 最新データに更新（再計算）';
+        }
+      }
     }
 
     async function handleTeacherLogin(e) {
@@ -1309,17 +1346,42 @@ const [usersRes, logsRes, codesRes] = await Promise.all([
     cachedExamLogs = logsRes.data || [];
     cachedCodesList = codesRes.data || [];
 
+    if (cachedExamLogs.length >= 10000) {
+      console.warn('[AdminSummary] exam_logs が取得上限(10000件)に達しました。集計対象が一部制限されている可能性があります。');
+    }
+
+    const normalizeCode = (code) => String(code || '').trim().toUpperCase();
     const codeToSchoolMap = {};
     const codeToClassMap = {};
     cachedCodesList.forEach(c => {
-      codeToSchoolMap[c.code] = c.school_name || '';
-      codeToClassMap[c.code] = c.class_name || '';
+      const normCode = normalizeCode(c.code);
+      if (normCode) {
+        codeToSchoolMap[normCode] = c.school_name || '';
+        codeToClassMap[normCode] = c.class_name || '';
+      }
     });
 
     const totalAllQuestions = getTotalQuestionCountFromDB();
 
     // 👨‍🎓 教員・管理者アカウントを除外した受講生リスト
-    const students = cachedUsersList.filter(u => u.role !== 'teacher' && u.role !== 'admin' && u.serial_code !== 'ADMIN-2026');
+    const students = cachedUsersList.filter(u => u.role !== 'teacher' && u.role !== 'admin' && normalizeCode(u.serial_code) !== 'ADMIN-2026');
+
+    // ⚡ 2,000人超え対策：user_id / serial_code ごとにログを事前グルーピング（全件filterのネストを回避）
+    const logsByUserId = new Map();
+    const logsBySerialCode = new Map();
+
+    cachedExamLogs.forEach(l => {
+      if (l.user_id !== undefined && l.user_id !== null && l.user_id !== '') {
+        const uidKey = String(l.user_id);
+        if (!logsByUserId.has(uidKey)) logsByUserId.set(uidKey, []);
+        logsByUserId.get(uidKey).push(l);
+      }
+      const normLogCode = normalizeCode(l.serial_code);
+      if (normLogCode) {
+        if (!logsBySerialCode.has(normLogCode)) logsBySerialCode.set(normLogCode, []);
+        logsBySerialCode.get(normLogCode).push(l);
+      }
+    });
 
     // コースキーから10科目ID（'01'〜'10'）への逆引き辞書を作成
     const courseKeyToSubIdMap = {};
@@ -1327,8 +1389,47 @@ const [usersRes, logsRes, codesRes] = await Promise.all([
       sub.keys.forEach(k => { courseKeyToSubIdMap[k] = sub.id; });
     });
 
+    // ⚡ 2,000人超え対策：科目ごとの問題総数（分母）をループ外で1度だけ事前算出
+    const dbSource = (typeof window !== 'undefined' && window.ALL_QUESTIONS_DATABASE) ? window.ALL_QUESTIONS_DATABASE : null;
+    const subjectDenomMap = {};
+    DASHBOARD_SUBJECTS_DEF.forEach(sub => {
+      let subQuestionTotal = 0;
+      if (dbSource && typeof dbSource === 'object') {
+        sub.keys.forEach(k => {
+          const pool = (dbSource[k] && dbSource[k].questionPool && typeof dbSource[k].questionPool === 'object')
+            ? dbSource[k].questionPool
+            : {};
+          for (let u in pool) {
+            if (Object.prototype.hasOwnProperty.call(pool, u) && Array.isArray(pool[u])) {
+              subQuestionTotal += pool[u].length;
+            }
+          }
+        });
+      }
+      subjectDenomMap[sub.id] = subQuestionTotal > 0 ? subQuestionTotal : 150;
+    });
+
     aggregatedStudents = students.map(u => {
-      const userLogs = cachedExamLogs.filter(l => l.user_id === u.id || (l.serial_code && l.serial_code === u.serial_code));
+      const normUserCode = normalizeCode(u.serial_code);
+      const byId = logsByUserId.get(String(u.id)) || [];
+      const byCode = normUserCode ? (logsBySerialCode.get(normUserCode) || []) : [];
+
+      let userLogs = byId;
+      if (byCode.length > 0) {
+        if (byId.length === 0) {
+          userLogs = byCode;
+        } else {
+          const seenIds = new Set(byId.map(item => item && item.id).filter(Boolean));
+          const merged = byId.slice();
+          byCode.forEach(item => {
+            if (!item || !item.id || !seenIds.has(item.id)) {
+              merged.push(item);
+            }
+          });
+          userLogs = merged;
+        }
+      }
+
       const logs2Choice = userLogs.filter(l => l.mode === '2choice');
 
       // 10科目別の集計用変数
@@ -1406,28 +1507,13 @@ const [usersRes, logsRes, codesRes] = await Promise.all([
       let totalAnsAll = 0;
       let totalCorrectAll = 0;
 
-      const dbSource = (typeof window !== 'undefined' && window.ALL_QUESTIONS_DATABASE) ? window.ALL_QUESTIONS_DATABASE : null;
-
       DASHBOARD_SUBJECTS_DEF.forEach(sub => {
         const st = subjectStats[sub.id];
         totalMasteredCount += st.masteredIds.size;
         totalAnsAll += st.totalAns;
         totalCorrectAll += st.totalCorrect;
 
-        let subQuestionTotal = 0;
-        if (dbSource && typeof dbSource === 'object') {
-          sub.keys.forEach(k => {
-            const pool = (dbSource[k] && dbSource[k].questionPool && typeof dbSource[k].questionPool === 'object')
-              ? dbSource[k].questionPool
-              : {};
-            for (let u in pool) {
-              if (Object.prototype.hasOwnProperty.call(pool, u) && Array.isArray(pool[u])) {
-                subQuestionTotal += pool[u].length;
-              }
-            }
-          });
-        }
-        const denom = subQuestionTotal > 0 ? subQuestionTotal : 150;
+        const denom = subjectDenomMap[sub.id] || 150;
 
         const subProg = Math.min(100, Math.round((st.masteredIds.size / denom) * 100));
         const subAcc = st.totalAns > 0 ? Math.round((st.totalCorrect / st.totalAns) * 100) : 0;
@@ -1438,8 +1524,10 @@ const [usersRes, logsRes, codesRes] = await Promise.all([
       const overallProgress = Math.min(100, Math.round((totalMasteredCount / totalAllQuestions) * 100));
       const overallAccuracy = totalAnsAll > 0 ? Math.round((totalCorrectAll / totalAnsAll) * 100) : 0;
 
-      // GM(グランドマスター)判定
-      if (overallProgress >= 100) userGmCount = 1;
+      // 全問題習得（100%）かつ 1問以上解答済みで全問正解（正答率100%）の場合のみGM判定
+      if (overallProgress >= 100 && totalAnsAll > 0 && overallAccuracy >= 100) {
+        userGmCount = 1;
+      }
 
       const lastActiveStr = lastActiveDate
         ? `${lastActiveDate.getFullYear()}/${String(lastActiveDate.getMonth() + 1).padStart(2, '0')}/${String(lastActiveDate.getDate()).padStart(2, '0')} ${String(lastActiveDate.getHours()).padStart(2, '0')}:${String(lastActiveDate.getMinutes()).padStart(2, '0')}`
@@ -1450,8 +1538,8 @@ const [usersRes, logsRes, codesRes] = await Promise.all([
         id: u.id,
         email: u.serial_code || '',            // シリアルコード
         code: u.serial_code || '',
-        school: u.school_name || codeToSchoolMap[u.serial_code] || '未設定',
-        className: u.class_name || codeToClassMap[u.serial_code] || '一般',
+        school: u.school_name || codeToSchoolMap[normUserCode] || '未設定',
+        className: u.class_name || codeToClassMap[normUserCode] || '一般',
         studentName: u.student_name || u.serial_code || '受講生',
         totalProgress: overallProgress,       // 総合進捗度 (%)
         totalAccuracy: overallAccuracy,       // 平均正答率 (%)
@@ -1515,7 +1603,7 @@ const [usersRes, logsRes, codesRes] = await Promise.all([
           <td>${escapeHTML(c.student_name || '')}</td>
           <td>${escapeHTML(usageLabel)}</td>
           <td><span class="${c.is_active ? 'badge-status-ok' : 'badge-status-alert'}">${c.is_active ? '有効' : '停止'}</span></td>
-          <td><button onclick="toggleSerialCodeStatus('${safeId}', ${nextState})" style="padding:4px 8px; font-size:0.75rem; border:1px solid #cbd5e1; border-radius:4px; cursor:pointer; background:#ffffff;">${c.is_active ? '停止にする' : '有効にする'}</button></td>
+          <td><button type="button" class="btn-toggle-code-status" data-code-id="${safeId}" data-next-state="${nextState}" style="padding:4px 8px; font-size:0.75rem; border:1px solid #cbd5e1; border-radius:4px; cursor:pointer; background:#ffffff;">${c.is_active ? '停止にする' : '有効にする'}</button></td>
         `;
         tbody.appendChild(tr);
       });
@@ -2019,7 +2107,7 @@ function applyFilters() {
         <td style="text-align:center;">${parseInt(student.gmCount || 0, 10)}</td>
         <td>${statusBadge}</td>
         <td style="text-align:center;">
-          <button onclick="openStudentModal('${escapeHTML(student.id)}')" style="padding:4px 8px; font-size:0.75rem; background:#0984e3; color:white; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">詳細カルテ</button>
+          <button type="button" class="btn-open-2choice-modal" data-student-id="${escapeHTML(student.id)}" style="padding:4px 8px; font-size:0.75rem; background:#0984e3; color:white; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">詳細カルテ</button>
         </td>
       `;
       tableBody.appendChild(row);
@@ -2163,14 +2251,23 @@ function buildNormalized4ChoiceRecords() {
       const roundStr = roundMatch ? roundMatch[1] : '';
       if (!roundStr) return;
 
-      const parsed = parseLogDetails(l.details) || {};
+      const parsed = parseLogDetails(l.details);
       let wrongList = [];
-      if (Array.isArray(parsed.wrong_questions)) {
-        wrongList = parsed.wrong_questions.map(Number).filter(n => Number.isFinite(n));
-      } else if (typeof parsed.wrong_questions === 'string' && parsed.wrong_questions.trim() !== '') {
-        wrongList = parsed.wrong_questions.split(',').map(s => Number(s.trim())).filter(n => Number.isFinite(n));
-      } else if (typeof parsed.wrong_questions === 'number' && Number.isFinite(parsed.wrong_questions)) {
-        wrongList = [parsed.wrong_questions];
+      if (Array.isArray(parsed)) {
+        parsed.forEach((item, idx) => {
+          if (item && item.is_correct === false) {
+            const qNum = Number(item.question_num ?? (idx + 1));
+            if (Number.isFinite(qNum) && qNum > 0) wrongList.push(qNum);
+          }
+        });
+      } else if (parsed && typeof parsed === 'object') {
+        if (Array.isArray(parsed.wrong_questions)) {
+          wrongList = parsed.wrong_questions.map(Number).filter(n => Number.isFinite(n));
+        } else if (typeof parsed.wrong_questions === 'string' && parsed.wrong_questions.trim() !== '') {
+          wrongList = parsed.wrong_questions.split(',').map(s => Number(s.trim())).filter(n => Number.isFinite(n));
+        } else if (typeof parsed.wrong_questions === 'number' && Number.isFinite(parsed.wrong_questions)) {
+          wrongList = [parsed.wrong_questions];
+        }
       }
 
       const subjectScores = {};
@@ -2190,17 +2287,23 @@ function buildNormalized4ChoiceRecords() {
         : Math.round((totalScore / 55) * 1000) / 10;
 
       const key = `${l.user_id}_${roundStr}`;
-      latestMap[key] = {
-        userId: l.user_id,
-        serialCode: l.serial_code || '',
-        school: userSchoolMap[l.user_id] || '未設定',
-        round: roundStr,
-        totalScore,
-        totalAccuracy,
-        wrongList,
-        subjectScores,
-        createdAt: l.created_at
-      };
+const newTime = new Date(l.created_at).getTime() || 0;
+const existingTime = latestMap[key] ? (new Date(latestMap[key].createdAt).getTime() || 0) : -1;
+
+// タイムスタンプを比較し、新しい記録のみ保持する
+      if (!latestMap[key] || newTime >= existingTime) {
+        latestMap[key] = {
+          userId: l.user_id,
+          serialCode: l.serial_code || '',
+          school: userSchoolMap[l.user_id] || '未設定',
+          round: roundStr,
+          totalScore,
+          totalAccuracy,
+          wrongList,
+          subjectScores,
+          createdAt: l.created_at
+        };
+      }
     });
 
   return Object.values(latestMap);
@@ -2436,7 +2539,7 @@ function render4ChoiceStudentTable() {
       <td><b>${s.roundsCount}</b> / 14回分</td>
       <td>${accuracyDisplay}</td>
       <td>${statusBadge}</td>
-      <td style="text-align:center;"><button onclick="open4ChoiceStudentModal('${escapeHTML(s.id)}')" style="padding:4px 8px; font-size:0.75rem; background:#0984e3; color:white; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">詳細カルテ</button></td>
+      <td style="text-align:center;"><button type="button" class="btn-open-4choice-modal" data-student-id="${escapeHTML(s.id)}" style="padding:4px 8px; font-size:0.75rem; background:#0984e3; color:white; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">詳細カルテ</button></td>
     `;
     tbody.appendChild(tr);
   });
@@ -2545,11 +2648,11 @@ function renderAll4ChoiceAnalysis() {
 
     const avgAcc = s.roundsCount > 0 ? Math.round((s.totalAccuracySum / s.roundsCount) * 10) / 10 : 0;
     let statusCode = 'alert-green';
-  if (!s.lastTimestampMs || s.roundsCount === 0) {
-    statusCode = 'alert-red';
-  } else if ((nowMs - s.lastTimestampMs >= fourteenDaysMs) || avgAcc < 60) {
-    statusCode = 'alert-yellow';
-  }
+    if (!s.lastTimestampMs || s.roundsCount === 0 || (nowMs - s.lastTimestampMs >= fourteenDaysMs)) {
+      statusCode = 'alert-red';
+    } else if (avgAcc < 60) {
+      statusCode = 'alert-yellow';
+    }
 
     if (selectedStatus && statusCode !== selectedStatus) return;
     matchedUserIds.add(s.id);
