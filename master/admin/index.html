@@ -247,6 +247,35 @@
     padding: 6px 2px !important;
     white-space: nowrap;
   }
+
+  /* 📱 スマホ用：過去問記録タブ内の科目・過去問回絞り込みUIを統一 */
+  #panel-4choice .past-exam-filter-bar {
+    flex-direction: column;
+    align-items: stretch !important;
+    width: 100%;
+    margin-left: 0 !important;
+    gap: 8px !important;
+  }
+
+  #panel-4choice .past-exam-filter-controls {
+    flex-direction: column;
+    align-items: stretch !important;
+    width: 100%;
+    gap: 8px !important;
+  }
+
+  #panel-4choice .past-exam-filter-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+  }
+
+  #panel-4choice .past-exam-filter-item select {
+    width: 100%;
+    min-height: 36px;
+    box-sizing: border-box;
+  }
 }
 
 .chart-card {
@@ -843,15 +872,20 @@ width: 100%;
     <div class="card-panel">
       <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
         <h4 style="margin:0; font-size:0.95rem; color:#1e293b;">🎯 過去問回別 集団正解率（%）</h4>
-        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px; margin-left:auto;">
-          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
-            <label for="analysis-item-subject-select-4choice" style="font-size:0.72rem; font-weight:bold; color:#475569;">科目絞り込み:</label>
-            <select id="analysis-item-subject-select-4choice" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem;">
-              <option value="">全科目 (問1〜55)</option>
-            </select>
-            <select id="analysis-round-select-4choice" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem; background:#fff;">
-              <option value="">全回集計</option>
-            </select>
+        <div class="past-exam-filter-bar" style="display:flex; flex-direction:column; align-items:flex-end; gap:6px; margin-left:auto;">
+          <div class="past-exam-filter-controls" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+            <div class="past-exam-filter-item" style="display:inline-flex; align-items:center; gap:4px;">
+              <label for="analysis-item-subject-select-4choice" style="font-size:0.72rem; font-weight:bold; color:#475569; white-space:nowrap;">科目:</label>
+              <select id="analysis-item-subject-select-4choice" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem; background:#fff;">
+                <option value="">全科目 (問1〜55)</option>
+              </select>
+            </div>
+            <div class="past-exam-filter-item" style="display:inline-flex; align-items:center; gap:4px;">
+              <label for="analysis-round-select-4choice" style="font-size:0.72rem; font-weight:bold; color:#475569; white-space:nowrap;">過去問回:</label>
+              <select id="analysis-round-select-4choice" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem; background:#fff;">
+                <option value="">全回集計</option>
+              </select>
+            </div>
           </div>
           <span style="font-size:0.72rem; color:#64748b; text-align:right;">🟩 80%以上（基本） / ⬜ 60〜79% / 🟥 60%未満</span>
         </div>
@@ -867,13 +901,19 @@ width: 100%;
     <div class="card-panel">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
         <h4 style="margin:0; font-size:0.95rem; color:#1e293b;">📚 科目別 正解率・達成度分析</h4>
-        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <select id="analysis-subject-select-4choice" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem;">
-            <option value="all">全科目 (総合平均)</option>
-          </select>
-          <select id="analysis-subject-round-select-4choice" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem; background:#fff;">
-            <option value="">全回集計</option>
-          </select>
+        <div class="past-exam-filter-controls" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div class="past-exam-filter-item" style="display:inline-flex; align-items:center; gap:4px;">
+            <label for="analysis-subject-select-4choice" style="font-size:0.72rem; font-weight:bold; color:#475569; white-space:nowrap;">科目:</label>
+            <select id="analysis-subject-select-4choice" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem; background:#fff;">
+              <option value="all">全科目 (総合平均)</option>
+            </select>
+          </div>
+          <div class="past-exam-filter-item" style="display:inline-flex; align-items:center; gap:4px;">
+            <label for="analysis-subject-round-select-4choice" style="font-size:0.72rem; font-weight:bold; color:#475569; white-space:nowrap;">過去問回:</label>
+            <select id="analysis-subject-round-select-4choice" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem; background:#fff;">
+              <option value="">全回集計</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -911,17 +951,20 @@ width: 100%;
     <div class="card-panel">
       <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
         <h4 style="margin:0; font-size:0.95rem; color:#0369a1;">🤝 皆が苦手な問題<br>（全体正解率 60%未満の科目別抽出）</h4>
-        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px; margin-left:auto;">
-          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
-            <label for="together-round-select-4choice" style="font-size:0.72rem; font-weight:bold; color:#475569;">過去問回:</label>
-            <select id="together-round-select-4choice" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem; background:#fff;">
-              <option value="">全回集計</option>
-            </select>
-
-            <label for="together-subject-select-4choice" style="font-size:0.72rem; font-weight:bold; color:#475569;">科目:</label>
-            <select id="together-subject-select-4choice" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem; background:#fff;">
-              <option value="all">全科目</option>
-            </select>
+        <div class="past-exam-filter-bar" style="display:flex; flex-direction:column; align-items:flex-end; gap:6px; margin-left:auto;">
+          <div class="past-exam-filter-controls" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+            <div class="past-exam-filter-item" style="display:inline-flex; align-items:center; gap:4px;">
+              <label for="together-subject-select-4choice" style="font-size:0.72rem; font-weight:bold; color:#475569; white-space:nowrap;">科目:</label>
+              <select id="together-subject-select-4choice" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem; background:#fff;">
+                <option value="all">全科目</option>
+              </select>
+            </div>
+            <div class="past-exam-filter-item" style="display:inline-flex; align-items:center; gap:4px;">
+              <label for="together-round-select-4choice" style="font-size:0.72rem; font-weight:bold; color:#475569; white-space:nowrap;">過去問回:</label>
+              <select id="together-round-select-4choice" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem; background:#fff;">
+                <option value="">全回集計</option>
+              </select>
+            </div>
           </div>
 
           <span id="together-total-count-badge" style="font-size:0.75rem; background:#0984e3; color:white; padding:3px 10px; border-radius:12px; font-weight:bold;">総計 0問 該当</span>
