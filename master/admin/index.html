@@ -1026,7 +1026,7 @@ width: 100%;
         </div>
       </div>
       <div style="text-align:right; background:#fff; border:1px solid #e2e8f0; padding:8px 14px; border-radius:8px; flex-shrink:0;">
-        <div style="font-size:0.7rem; color:#64748b; font-weight:bold;">重要復習問題</div>
+        <div style="font-size:0.7rem; color:#64748b; font-weight:bold;">重要復習</div>
         <div style="font-size:1.1rem; font-weight:bold; color:#e74c3c;"><span id="modal-4c-abs-count">0</span> 問</div>
       </div>
     </div>
@@ -1048,8 +1048,8 @@ width: 100%;
       </table>
     </div>
 
-    <!-- 重要復習問題一覧 -->
-    <div style="font-size:0.85rem; font-weight:bold; color:#e74c3c;">🔥 重要復習問題 一覧</div>
+    <!-- 重要復習一覧 -->
+    <div style="font-size:0.85rem; font-weight:bold; color:#e74c3c;">🔥 重要復習 一覧</div>
     <div style="font-size:0.7rem; color:#64748b; margin-bottom:4px;">※本人が誤答し、かつ集団正解率が80%以上の要復習問</div>
     <div id="modal-4c-wrong-questions-box" style="background:#fff5f5; border:1px solid #ffccd5; padding:8px; border-radius:8px; min-height:44px; max-height:110px; overflow-y:auto; margin-bottom:14px;">
       なし
@@ -3501,11 +3501,11 @@ function open4ChoiceStudentModal(studentId) {
     });
   }
 
-  // 重要復習問題数と一覧バッジの描画
+  // 重要復習数と一覧バッジの描画
   document.getElementById('modal-4c-abs-count').textContent = absReviewItems.length;
   const wrongBox = document.getElementById('modal-4c-wrong-questions-box');
   if (absReviewItems.length === 0) {
-    wrongBox.innerHTML = '<div style="color:#27ae60; text-align:center; padding:8px; font-size:0.75rem; font-weight:bold;">🎉 重要復習問題はありません</div>';
+    wrongBox.innerHTML = '<div style="color:#27ae60; text-align:center; padding:8px; font-size:0.75rem; font-weight:bold;">🎉 重要復習はありません</div>';
   } else {
     absReviewItems.sort((a, b) => Number(b.round) - Number(a.round) || a.qNum - b.qNum);
     wrongBox.innerHTML = '<div style="display:flex; flex-wrap:wrap; gap:5px;">' +
