@@ -50,6 +50,29 @@
     grid-template-columns: 1fr !important;
   }
 
+  /* 📱 スマホ用：2択詳細カルテのグラフ領域を最適化 */
+  #student-detail-modal .modal-body {
+    padding: 14px 12px !important;
+    width: 96% !important;
+  }
+
+  #student-detail-modal #studentHistoryChart,
+  #student-detail-modal canvas#studentHistoryChart {
+    height: 210px !important;
+    max-height: none !important;
+  }
+  #student-detail-modal #studentRadarChart,
+  #student-detail-modal canvas#studentRadarChart {
+    height: 270px !important;
+  }
+  #student-detail-modal .modal-charts-grid > div > div:last-child,
+  #student-detail-modal div:has(> #studentHistoryChart) {
+    height: 210px !important;
+  }
+  #student-detail-modal div:has(> #studentRadarChart) {
+    height: 270px !important;
+  }
+
   /* 📱 総合進捗度・平均正答率のアルファベットランクを縦揃え */
   #student-table .rank-value-wrap {
     display: inline-flex;
@@ -1128,11 +1151,27 @@ function drawStudentHistoryChart(history) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          labels: {
+            boxWidth: window.innerWidth <= 768 ? 14 : 24,
+            font: { size: window.innerWidth <= 768 ? 10 : 11 }
+          }
+        }
+      },
       scales: {
+        x: {
+          ticks: {
+            maxRotation: window.innerWidth <= 768 ? 35 : 0,
+            autoSkip: true,
+            maxTicksLimit: window.innerWidth <= 768 ? 4 : 8,
+            font: { size: window.innerWidth <= 768 ? 9 : 10 }
+          }
+        },
         y: {
           min: 0,
           max: 100,
-          ticks: { stepSize: 20 }
+          ticks: { stepSize: 20, font: { size: window.innerWidth <= 768 ? 10 : 11 } }
         }
       }
     }
@@ -1214,11 +1253,32 @@ function drawStudentRadarChart(mySubjects = {}) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: 'top',
+          labels: {
+            boxWidth: window.innerWidth <= 768 ? 14 : 24,
+            padding: window.innerWidth <= 768 ? 8 : 10,
+            font: { size: window.innerWidth <= 768 ? 9.5 : 11 }
+          }
+        }
+      },
       scales: {
         r: {
           min: 0,
           max: 100,
-          ticks: { stepSize: 20 }
+          ticks: {
+            stepSize: 20,
+            backdropColor: 'rgba(255, 255, 255, 0.75)',
+            font: { size: window.innerWidth <= 768 ? 8.5 : 10 }
+          },
+          pointLabels: {
+            padding: window.innerWidth <= 768 ? 3 : 6,
+            font: {
+              size: window.innerWidth <= 768 ? 9.5 : 11,
+              weight: 'bold'
+            }
+          }
         }
       }
     }
@@ -1758,10 +1818,7 @@ const [usersRes, logsRes, codesRes] = await Promise.all([
       };
     });
 
-    // 📊 ダッシュボード全体再描画呼び出し
-    if (currentAdminTab === '2choice') {
-      render2ChoiceDashboard();
-    }
+    // 📊 タブ切替時や更新完了後に呼び出し元から再描画する
   } catch (e) {
     console.error('[AdminSummary] サマリー集計エラー:', e);
     const tableStatus = document.getElementById('table-status');
@@ -2920,10 +2977,15 @@ function renderAll4ChoiceAnalysis() {
   const effectiveTogetherRound = (togetherRoundSel && togetherRoundSel.value !== '')
     ? String(togetherRoundSel.value)
     : selectedRound;
+  const togetherBaseRecords = allRecords.filter(r => {
+    if (!matchedUserIds.has(r.userId)) return false;
+    if (effectiveTogetherRound && String(r.round) !== String(effectiveTogetherRound)) return false;
+    return true;
+  });
 
   renderExamAnalysisGrid(targetRecords, selectedRound, selectedSubjectId);
   renderSubjectAchievement4Choice(targetRecords, selectedRound);
-  renderTogetherProblemsAdmin(targetRecords, effectiveTogetherRound);
+  renderTogetherProblemsAdmin(togetherBaseRecords, effectiveTogetherRound);
   renderStatisticsAdmin(allRecords, targetRecords, selectedRound);
 }
 
