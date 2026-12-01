@@ -1601,7 +1601,7 @@ toggleSerialCodeStatus(btn.dataset.codeId, btn.dataset.nextState === 'true');
         'filter-round-4choice',
         'analysis-round-select-4choice',
         'analysis-subject-round-select-4choice',
-        'together-round-select-4choice'
+        'together-round-select-4choice' // 👈 追加
       ].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = '';
@@ -3141,13 +3141,14 @@ function render4ChoiceStudentTable() {
   });
 }
 
-// 4択問題分析用：科目セレクトボックスの初期化と双方向連動
+// 4択問題分析用：科目セレクトボックスの初期化と双方向連動（苦手問題タブも含む）
 let is4ChoiceSubjectSyncBound = false;
 
 function init4ChoiceSubjectSelectors() {
   const subjects = typeof PAST_EXAM_SUBJECTS !== 'undefined' ? PAST_EXAM_SUBJECTS : [];
   const itemSel = document.getElementById('analysis-item-subject-select-4choice');
   const subSel = document.getElementById('analysis-subject-select-4choice');
+  const togetherSubSel = document.getElementById('together-subject-select-4choice');
 
   if (itemSel && itemSel.options.length <= 1) {
     subjects.forEach(subj => {
@@ -3169,14 +3170,21 @@ function init4ChoiceSubjectSelectors() {
 
   if (!is4ChoiceSubjectSyncBound && itemSel && subSel) {
     is4ChoiceSubjectSyncBound = true;
-    itemSel.addEventListener('change', (e) => {
-      subSel.value = e.target.value === '' ? 'all' : e.target.value;
+    const syncAllSubjectSelectors = (rawVal) => {
+      const normalized = (rawVal === '' || rawVal === 'all') ? '' : String(rawVal);
+      itemSel.value = normalized;
+      subSel.value = normalized === '' ? 'all' : normalized;
+      if (togetherSubSel) {
+        togetherSubSel.value = normalized === '' ? 'all' : normalized;
+      }
       renderAll4ChoiceAnalysis();
-    });
-    subSel.addEventListener('change', (e) => {
-      itemSel.value = e.target.value === 'all' ? '' : e.target.value;
-      renderAll4ChoiceAnalysis();
-    });
+    };
+
+    itemSel.addEventListener('change', (e) => syncAllSubjectSelectors(e.target.value));
+    subSel.addEventListener('change', (e) => syncAllSubjectSelectors(e.target.value));
+    if (togetherSubSel) {
+      togetherSubSel.addEventListener('change', (e) => syncAllSubjectSelectors(e.target.value));
+    }
   }
 }
 
@@ -3189,9 +3197,6 @@ function initTogetherFilterSelectors() {
       opt.value = String(subj.id);
       opt.textContent = `${subj.id}. ${subj.shortName || subj.name}`;
       subSel.appendChild(opt);
-    });
-    subSel.addEventListener('change', () => {
-      renderAll4ChoiceAnalysis();
     });
   }
 }
