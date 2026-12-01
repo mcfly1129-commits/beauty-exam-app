@@ -278,23 +278,16 @@
   #panel-4choice .past-exam-filter-item {
     flex: 1;
     min-width: 0;
-  }
-
-  #panel-4choice .past-exam-filter-item select {
-    font-size: 0.72rem;
-    padding: 4px 6px;
-  }
-
-  #panel-4choice .past-exam-filter-item {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    width: 100%;
   }
 
   #panel-4choice .past-exam-filter-item select {
     width: 100%;
     min-height: 36px;
+    font-size: 0.72rem;
+    padding: 4px 6px;
     box-sizing: border-box;
   }
 
@@ -1207,9 +1200,10 @@ width: 100%;
     }
 
     // 1. 共通定数・状態変数（参照エラー防止のため最上部に配置）
-    const PAGE_SIZE = 30;
-    let currentPage = 1;
-    let currentAdminTab = 'codes';
+const PAGE_SIZE = 30;
+let currentPage = 1;
+let currentAdminTab = 'codes';
+let currentAdminRole = '';
 
     let cachedUsersList = [];
     let cachedExamLogs = [];
@@ -1517,14 +1511,19 @@ function drawStudentRadarChart(mySubjects = {}) {
     });
   }
 
-  const codesTableBody = document.getElementById('codes-table-body');
-  if (codesTableBody) {
-    codesTableBody.addEventListener('click', (e) => {
-      const btn = e.target.closest('.btn-toggle-code-status');
-      if (!btn) return;
-      toggleSerialCodeStatus(btn.dataset.codeId, btn.dataset.nextState === 'true');
-    });
-  }
+const codesTableBody = document.getElementById('codes-table-body');
+if (codesTableBody) {
+codesTableBody.addEventListener('click', (e) => {
+const editBtn = e.target.closest('.btn-edit-code-ident');
+if (editBtn) {
+editSerialCodeIdentifier(editBtn.dataset.codeId, editBtn.dataset.code, editBtn.dataset.currentIdent);
+return;
+}
+const btn = e.target.closest('.btn-toggle-code-status');
+if (!btn) return;
+toggleSerialCodeStatus(btn.dataset.codeId, btn.dataset.nextState === 'true');
+});
+}
 
   const studentTableBody = document.getElementById('student-table-body');
   if (studentTableBody) {
@@ -1544,6 +1543,11 @@ function drawStudentRadarChart(mySubjects = {}) {
   const studentTableBody4Choice = document.getElementById('student-table-body-4choice');
   if (studentTableBody4Choice) {
     studentTableBody4Choice.addEventListener('click', (e) => {
+      const editBtn = e.target.closest('.btn-edit-ident');
+      if (editBtn) {
+        editStudentIdentifier(editBtn.dataset.userId, editBtn.dataset.currentIdent);
+        return;
+      }
       const detailBtn = e.target.closest('.btn-open-4choice-modal');
       if (detailBtn) {
         open4ChoiceStudentModal(detailBtn.dataset.studentId);
@@ -1590,7 +1594,15 @@ function drawStudentRadarChart(mySubjects = {}) {
   const btnReset4Choice = document.getElementById('btn-reset-filter-4choice');
   if (btnReset4Choice) {
     btnReset4Choice.addEventListener('click', () => {
-      ['filter-school-4choice', 'filter-class-4choice', 'filter-status-4choice', 'filter-round-4choice', 'analysis-round-select-4choice', 'analysis-subject-round-select-4choice'].forEach(id => {
+      [
+        'filter-school-4choice',
+        'filter-class-4choice',
+        'filter-status-4choice',
+        'filter-round-4choice',
+        'analysis-round-select-4choice',
+        'analysis-subject-round-select-4choice',
+        'together-round-select-4choice'
+      ].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = '';
       });
@@ -1635,21 +1647,36 @@ function drawStudentRadarChart(mySubjects = {}) {
     }
   });
 
-  const currentUser = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
-  if (currentUser && (currentUser.role === 'teacher' || currentUser.role === 'admin')) {
-    await showAdminDashboard(currentUser);
-  }
+const currentUser = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+if (currentUser && (currentUser.role === 'teacher' || currentUser.role === 'admin')) {
+await showAdminDashboard(currentUser);
+}
 });
 
-    async function showAdminDashboard(user) {
-      document.getElementById('auth-section').style.display = 'none';
-      document.getElementById('admin-main-section').style.display = 'block';
-      const nameEl = document.getElementById('teacher-name-disp');
-      if (nameEl && user.student_name) {
-        nameEl.textContent = user.student_name;
-      }
-      await refreshAllAdminData();
-    }
+function applyAdminRolePermissions(role) {
+currentAdminRole = role || '';
+const isAdmin = currentAdminRole === 'admin';
+const createForm = document.getElementById('create-code-form');
+const createCard = createForm ? createForm.closest('.card-panel') : null;
+if (createCard) {
+createCard.style.display = isAdmin ? 'block' : 'none';
+}
+}
+
+async function showAdminDashboard(user) {
+if (!user || (user.role !== 'teacher' && user.role !== 'admin')) {
+return;
+}
+currentAdminRole = user.role;
+document.getElementById('auth-section').style.display = 'none';
+document.getElementById('admin-main-section').style.display = 'block';
+applyAdminRolePermissions(currentAdminRole);
+const nameEl = document.getElementById('teacher-name-disp');
+if (nameEl && user.student_name) {
+nameEl.textContent = user.student_name;
+}
+await refreshAllAdminData();
+}
 
     async function refreshAllAdminData() {
       const btn = document.getElementById('btn-recalculate');
@@ -1690,9 +1717,12 @@ function drawStudentRadarChart(mySubjects = {}) {
       submitBtn.innerText = '認証中...';
 
       try {
-        const supabase = getSupabaseClient();
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      throw new Error('データベース接続の初期化に失敗しました。ページを再読み込みしてください。');
+    }
 
-        const { data: codeData, error: codeErr } = await supabase
+    const { data: codeData, error: codeErr } = await supabase
           .from('serial_codes')
           .select('*')
           .eq('code', cleanCode)
@@ -2094,38 +2124,75 @@ const [usersRes, logsRes, codesRes] = await Promise.all([
         const usageLabel = usedCount > 0
           ? (usedCount === 1 ? '利用済み' : `利用済み (${usedCount}名)`)
           : '未利用';
-        tr.innerHTML = `
-          <td><b>${escapeHTML(c.code)}</b></td>
-          <td>${escapeHTML(c.school_name || '')}</td>
-          <td>${escapeHTML(c.class_name || '')}</td>
-          <td>${escapeHTML(c.student_name || '')}</td>
-          <td>${escapeHTML(usageLabel)}</td>
-          <td><span class="${c.is_active ? 'badge-status-ok' : 'badge-status-alert'}">${c.is_active ? '有効' : '停止'}</span></td>
-          <td><button type="button" class="btn-toggle-code-status" data-code-id="${safeId}" data-next-state="${nextState}" style="padding:4px 8px; font-size:0.75rem; border:1px solid #cbd5e1; border-radius:4px; cursor:pointer; background:#ffffff;">${c.is_active ? '停止にする' : '有効にする'}</button></td>
-        `;
+tr.innerHTML = `
+<td><b>${escapeHTML(c.code)}</b></td>
+<td>${escapeHTML(c.school_name || '')}</td>
+<td>${escapeHTML(c.class_name || '')}</td>
+<td>
+  <span>${escapeHTML(c.student_name || '')}</span>
+  <button type="button" class="btn-edit-code-ident" data-code-id="${safeId}" data-code="${escapeHTML(c.code || '')}" data-current-ident="${escapeHTML(c.student_name || '')}" title="識別情報を編集" style="margin-left:4px; padding:1px 5px; font-size:0.65rem; border:1px solid #cbd5e1; border-radius:4px; background:#f8fafc; color:#334155; cursor:pointer;">編集</button>
+</td>
+<td>${escapeHTML(usageLabel)}</td>
+<td><span class="${c.is_active ? 'badge-status-ok' : 'badge-status-alert'}">${c.is_active ? '有効' : '停止'}</span></td>
+<td><button type="button" class="btn-toggle-code-status" data-code-id="${safeId}" data-next-state="${nextState}" style="padding:4px 8px; font-size:0.75rem; border:1px solid #cbd5e1; border-radius:4px; cursor:pointer; background:#ffffff;">${c.is_active ? '停止にする' : '有効にする'}</button></td>
+`;
         tbody.appendChild(tr);
       });
     }
 
-    async function toggleSerialCodeStatus(codeId, nextActiveState) {
-      const supabase = getSupabaseClient();
-      if (!supabase) return;
+async function toggleSerialCodeStatus(codeId, nextActiveState) {
+const supabase = getSupabaseClient();
+if (!supabase) return;
 
-      const { error } = await supabase
-        .from('serial_codes')
-        .update({ is_active: nextActiveState })
-        .eq('id', codeId);
+const { error } = await supabase
+.from('serial_codes')
+.update({ is_active: nextActiveState })
+.eq('id', codeId);
 
-      if (error) {
-        alert('ステータス更新エラー: ' + error.message);
-        return;
-      }
-      await loadSerialCodesTable();
-    }
+if (error) {
+alert('ステータス更新エラー: ' + error.message);
+return;
+}
+await loadSerialCodesTable();
+}
 
-    async function handleCreateCode(e) {
-      e.preventDefault();
-      const supabase = getSupabaseClient();
+async function editSerialCodeIdentifier(codeId, serialCode, currentIdentifier) {
+const supabase = getSupabaseClient();
+if (!supabase || !codeId) return;
+const nextVal = window.prompt('識別情報（出席番号・会議での注目メモなど）を入力してください：', currentIdentifier || '');
+if (nextVal === null) return;
+const trimmed = nextVal.trim();
+
+const { error: codeErr } = await supabase
+.from('serial_codes')
+.update({ student_name: trimmed || null })
+.eq('id', codeId);
+
+if (codeErr) {
+alert('識別情報の更新に失敗しました: ' + codeErr.message);
+return;
+}
+
+if (serialCode) {
+await supabase
+.from('users')
+.update({ student_name: trimmed || null })
+.eq('serial_code', serialCode);
+}
+
+await loadSerialCodesTable();
+if (typeof loadAdminDashboardSummary === 'function') {
+await loadAdminDashboardSummary();
+}
+}
+
+async function handleCreateCode(e) {
+e.preventDefault();
+if (currentAdminRole !== 'admin') {
+alert('新規シリアルコードの発行は管理者（admin）のみ実行できます。');
+return;
+}
+const supabase = getSupabaseClient();
       const msgEl = document.getElementById('code-create-msg');
       const codeInput = document.getElementById('new-code');
       const schoolInput = document.getElementById('school-name');
@@ -2688,7 +2755,8 @@ function init4ChoiceRoundSelector() {
   const roundIds = [
     'filter-round-4choice',
     'analysis-round-select-4choice',
-    'analysis-subject-round-select-4choice'
+    'analysis-subject-round-select-4choice',
+    'together-round-select-4choice'
   ];
 
   roundIds.forEach(id => {
@@ -3056,7 +3124,13 @@ function render4ChoiceStudentTable() {
     }
 
     tr.innerHTML = `
-      <td data-label="コード/識別情報"><div><b>${escapeHTML(s.code)}</b><br><span style="font-size:0.68rem; color:#64748b;">${escapeHTML(s.studentName)}</span></div></td>
+      <td data-label="コード/識別情報">
+  <div>
+    <b>${escapeHTML(s.code)}</b><br>
+    <span style="font-size:0.68rem; color:#64748b;">${escapeHTML(s.studentName)}</span>
+    <button type="button" class="btn-edit-ident" data-user-id="${escapeHTML(s.id)}" data-current-ident="${escapeHTML(s.studentName || '')}" title="識別情報を編集" style="margin-left:4px; padding:1px 5px; font-size:0.65rem; border:1px solid #cbd5e1; border-radius:4px; background:#f8fafc; color:#334155; cursor:pointer;">編集</button>
+  </div>
+</td>
       <td data-label="学校クラス"><div><b>${escapeHTML(s.school)}</b><br><span style="font-size:0.68rem; color:#64748b;">${escapeHTML(s.className)}</span></div></td>
       <td data-label="実施回数" style="white-space:nowrap;"><b>${s.roundsCount}</b> / 14回分</td>
       <td data-label="総合正答率">${accuracyDisplay}</td>
@@ -3107,19 +3181,6 @@ function init4ChoiceSubjectSelectors() {
 }
 
 function initTogetherFilterSelectors() {
-  const roundSel = document.getElementById('together-round-select-4choice');
-  if (roundSel && roundSel.options.length <= 1) {
-    for (let r = 54; r >= 41; r--) {
-      const opt = document.createElement('option');
-      opt.value = String(r);
-      opt.textContent = `第${r}回過去問`;
-      roundSel.appendChild(opt);
-    }
-    roundSel.addEventListener('change', () => {
-      renderAll4ChoiceAnalysis();
-    });
-  }
-
   const subSel = document.getElementById('together-subject-select-4choice');
   if (subSel && subSel.options.length <= 1) {
     const subjects = typeof PAST_EXAM_SUBJECTS !== 'undefined' ? PAST_EXAM_SUBJECTS : [];
