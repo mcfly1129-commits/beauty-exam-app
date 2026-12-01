@@ -1041,7 +1041,7 @@ width: 100%;
             <th style="padding:8px; text-align:center;">重要復習問数</th>
             <th style="padding:8px; text-align:center;">総合得点</th>
             <th style="padding:8px; text-align:center;">正答率</th>
-            <th style="padding:8px; text-align:center;">誤答問題数</th>
+            <th style="padding:8px; text-align:center;">誤答数</th>
           </tr>
         </thead>
         <tbody id="modal-4c-detail-table-body"></tbody>
@@ -3495,7 +3495,7 @@ function open4ChoiceStudentModal(studentId) {
         <td data-label="重要復習問数" style="text-align:center;"><b style="color:#e74c3c;">${roundAbsCount} 問</b></td>
         <td data-label="総合得点" style="text-align:center;"><b>${Number(rec.totalScore || 0)}</b> / 55点</td>
         <td data-label="正答率" style="text-align:center;"><b>${Number(rec.totalAccuracy || 0)}%</b></td>
-        <td data-label="誤答問題数" style="text-align:center;"><span style="color:#e74c3c; font-weight:bold;">${wrongList.length} 問</span></td>
+        <td data-label="誤答数" style="text-align:center;"><span style="color:#e74c3c; font-weight:bold;">${wrongList.length} 問</span></td>
       `;
       tbody.appendChild(tr);
     });
