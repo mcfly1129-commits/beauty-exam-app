@@ -164,6 +164,71 @@
     padding: 8px 10px !important;
     font-size: 0.8rem !important;
   }
+
+  /* 📱 スマホ用：4択過去問の学生一覧をカード表示に最適化 */
+  #view-students-container-4choice {
+    padding: 10px !important;
+  }
+
+  #view-students-container-4choice table,
+  #view-students-container-4choice thead,
+  #view-students-container-4choice tbody,
+  #view-students-container-4choice tr,
+  #view-students-container-4choice th,
+  #view-students-container-4choice td {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  #view-students-container-4choice thead {
+    display: none;
+  }
+
+  #view-students-container-4choice tbody tr {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  }
+
+  #view-students-container-4choice tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+    border-bottom: 1px dashed #e2e8f0;
+    text-align: right !important;
+    font-size: 0.78rem;
+  }
+
+  #view-students-container-4choice tbody td::before {
+    content: attr(data-label);
+    font-weight: bold;
+    color: #475569;
+    font-size: 0.74rem;
+    text-align: left;
+    flex-shrink: 0;
+  }
+
+  #view-students-container-4choice tbody td:last-child {
+    border-bottom: none;
+    padding-top: 8px;
+    justify-content: flex-end;
+  }
+
+  #view-students-container-4choice tbody td:last-child::before {
+    display: none;
+  }
+
+  #view-students-container-4choice .btn-open-4choice-modal {
+    width: 100%;
+    padding: 8px 10px !important;
+    font-size: 0.8rem !important;
+  }
 }
 
 .chart-card {
@@ -2807,12 +2872,12 @@ function render4ChoiceStudentTable() {
     }
 
     tr.innerHTML = `
-      <td><b>${escapeHTML(s.code)}</b><br><span style="font-size:0.68rem; color:#64748b;">${escapeHTML(s.studentName)}</span></td>
-      <td><b>${escapeHTML(s.school)}</b><br><span style="font-size:0.68rem; color:#64748b;">${escapeHTML(s.className)}</span></td>
-      <td><b>${s.roundsCount}</b> / 14回分</td>
-      <td>${accuracyDisplay}</td>
-      <td>${statusBadge}</td>
-      <td style="text-align:center;"><button type="button" class="btn-open-4choice-modal" data-student-id="${escapeHTML(s.id)}" style="padding:4px 8px; font-size:0.75rem; background:#0984e3; color:white; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">詳細カルテ</button></td>
+      <td data-label="コード/識別情報"><div><b>${escapeHTML(s.code)}</b><br><span style="font-size:0.68rem; color:#64748b;">${escapeHTML(s.studentName)}</span></div></td>
+      <td data-label="学校/クラス"><div><b>${escapeHTML(s.school)}</b><br><span style="font-size:0.68rem; color:#64748b;">${escapeHTML(s.className)}</span></div></td>
+      <td data-label="実施回数" style="white-space:nowrap;"><b>${s.roundsCount}</b> / 14回分</td>
+      <td data-label="総合正答率">${accuracyDisplay}</td>
+      <td data-label="指導ステータス" style="white-space:nowrap;">${statusBadge}</td>
+      <td data-label="操作" style="text-align:center;"><button type="button" class="btn-open-4choice-modal" data-student-id="${escapeHTML(s.id)}" style="padding:4px 8px; font-size:0.75rem; background:#0984e3; color:white; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">詳細カルテ</button></td>
     `;
     tbody.appendChild(tr);
   });
