@@ -640,18 +640,20 @@ width: 100%;
   <!-- 🤝 Sub-view 3: 苦手問題コンテナ（-教科担当-） -->
   <div id="view-together-container-4choice" style="display: none;">
     <div class="card-panel">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
         <h4 style="margin:0; font-size:0.95rem; color:#0369a1;">🤝 皆が苦手な問題（全体正解率 60%未満の科目別抽出）</h4>
-        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <label for="together-round-select-4choice" style="font-size:0.72rem; font-weight:bold; color:#475569;">過去問回:</label>
-          <select id="together-round-select-4choice" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem; background:#fff;">
-            <option value="">全回集計</option>
-          </select>
+        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px; margin-left:auto;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+            <label for="together-round-select-4choice" style="font-size:0.72rem; font-weight:bold; color:#475569;">過去問回:</label>
+            <select id="together-round-select-4choice" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem; background:#fff;">
+              <option value="">全回集計</option>
+            </select>
 
-          <label for="together-subject-select-4choice" style="font-size:0.72rem; font-weight:bold; color:#475569;">科目:</label>
-          <select id="together-subject-select-4choice" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem; background:#fff;">
-            <option value="all">全科目</option>
-          </select>
+            <label for="together-subject-select-4choice" style="font-size:0.72rem; font-weight:bold; color:#475569;">科目:</label>
+            <select id="together-subject-select-4choice" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem; background:#fff;">
+              <option value="all">全科目</option>
+            </select>
+          </div>
 
           <span id="together-total-count-badge" style="font-size:0.75rem; background:#0984e3; color:white; padding:3px 10px; border-radius:12px; font-weight:bold;">総計 0問 該当</span>
         </div>
