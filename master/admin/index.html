@@ -3140,7 +3140,7 @@ function renderExamAnalysisGrid(targetRecords, selectedRound, selectedSubjectId 
 
   // 👇 全科目表示（matchedSubj なし）のときだけスクロール用クラスを付与
   container.classList.toggle('all-subjects-grid', !matchedSubj);
-  
+
   const startQ = matchedSubj ? Number(matchedSubj.startQ) : 1;
   const endQ = matchedSubj ? Number(matchedSubj.endQ) : 55;
 
@@ -3298,7 +3298,7 @@ function renderSubjectAchievement4Choice(targetRecords, selectedRound) {
   if (targetCountEl) targetCountEl.textContent = `${validCount}件`;
   if (summaryEl) {
     summaryEl.innerHTML = `
-      <b>対象科目:</b> ${escapeHTML(subjectLabel)}（${escapeHTML(roundLabel)}） /
+      <b>対象科目:</b> ${escapeHTML(subjectLabel)}（${escapeHTML(roundLabel)}） <br>
       <b>平均正答率:</b> <span style="color:#0984e3; font-weight:bold;">${avgRate}%</span> /
       <b>対象データ数:</b> ${validCount}件
     `;
