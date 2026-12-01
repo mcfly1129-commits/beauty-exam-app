@@ -49,6 +49,72 @@
   #together-subjects-list {
     grid-template-columns: 1fr !important;
   }
+
+  /* 📱 スマホ用：2択学習の学生一覧をカード表示に最適化 */
+  #panel-2choice .card-panel:has(#student-table) {
+    padding: 10px !important;
+  }
+
+  #student-table,
+  #student-table thead,
+  #student-table tbody,
+  #student-table tr,
+  #student-table th,
+  #student-table td {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  #student-table thead {
+    display: none;
+  }
+
+  #student-table tbody tr {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  }
+
+  #student-table tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+    border-bottom: 1px dashed #e2e8f0;
+    text-align: right !important;
+    white-space: normal !important;
+    font-size: 0.78rem;
+  }
+
+  #student-table tbody td::before {
+    content: attr(data-label);
+    font-weight: bold;
+    color: #475569;
+    font-size: 0.74rem;
+    text-align: left;
+    flex-shrink: 0;
+  }
+
+  #student-table tbody td:last-child {
+    border-bottom: none;
+    padding-top: 8px;
+    justify-content: flex-end;
+  }
+
+  #student-table tbody td:last-child::before {
+    display: none;
+  }
+
+  #student-table .btn-open-2choice-modal {
+    width: 100%;
+    padding: 8px 10px !important;
+    font-size: 0.8rem !important;
+  }
 }
 
 .chart-card {
@@ -2208,19 +2274,19 @@ function applyFilters() {
       }
 
       row.innerHTML = `
-        <td style="white-space:nowrap;">${escapeHTML(timeStr)}</td>
-        <td>${escapeHTML(student.school || '未設定')}</td>
-        <td>${escapeHTML(student.className || '未設定')}</td>
-        <td style="font-weight:bold;">
+        <td data-label="最終報告日時" style="white-space:nowrap;">${escapeHTML(timeStr)}</td>
+        <td data-label="学校名">${escapeHTML(student.school || '未設定')}</td>
+        <td data-label="クラス名">${escapeHTML(student.className || '未設定')}</td>
+        <td data-label="識別情報" style="font-weight:bold;">
           <span>${escapeHTML(student.studentName || '未設定')}</span>
           <button type="button" class="btn-edit-ident" data-user-id="${escapeHTML(student.id)}" data-current-ident="${escapeHTML(student.studentName || '')}" title="識別情報を編集" style="margin-left:6px; padding:2px 6px; font-size:0.68rem; border:1px solid #cbd5e1; border-radius:4px; background:#f8fafc; color:#334155; cursor:pointer;">編集</button>
         </td>
-        <td><code style="font-size:0.8rem; background:#f1f2f6; padding:2px 6px; border-radius:4px;">${escapeHTML(student.email || student.code || '')}</code></td>
-        <td style="text-align:center; font-weight:bold;"><b style="color:#0984e3;">${overallProgRank}</b> <small style="color:#7f8c8d;">(${progress}%)</small></td>
-        <td style="text-align:center; font-weight:bold;"><b style="color:#2ecc71;">${overallAccRank}</b> <small style="color:#7f8c8d;">(${accuracy}%)</small></td>
-        <td style="text-align:center;">${parseInt(student.gmCount || 0, 10)}</td>
-        <td>${statusBadge}</td>
-        <td style="text-align:center;">
+        <td data-label="シリアルコード"><code style="font-size:0.8rem; background:#f1f2f6; padding:2px 6px; border-radius:4px;">${escapeHTML(student.email || student.code || '')}</code></td>
+        <td data-label="総合進捗度" style="text-align:center; font-weight:bold;"><b style="color:#0984e3;">${overallProgRank}</b> <small style="color:#7f8c8d;">(${progress}%)</small></td>
+        <td data-label="平均正答率" style="text-align:center; font-weight:bold;"><b style="color:#2ecc71;">${overallAccRank}</b> <small style="color:#7f8c8d;">(${accuracy}%)</small></td>
+        <td data-label="GM達成" style="text-align:center;">${parseInt(student.gmCount || 0, 10)}</td>
+        <td data-label="指導ステータス">${statusBadge}</td>
+        <td data-label="操作" style="text-align:center;">
           <button type="button" class="btn-open-2choice-modal" data-student-id="${escapeHTML(student.id)}" style="padding:4px 8px; font-size:0.75rem; background:#0984e3; color:white; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">詳細カルテ</button>
         </td>
       `;
