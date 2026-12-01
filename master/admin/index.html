@@ -46,7 +46,7 @@
 }
 
 @media (max-width: 768px) {
-  /* 📱 スマホ用：全科目表示時の集団正解率グリッドをスクロール可能にする */
+  /* 📱 スマホ用：全科目表示時の集団正答率グリッドをスクロール可能にする */
   #question-grid-container.all-subjects-grid {
     max-height: 240px;
     overflow-y: auto;
@@ -84,7 +84,7 @@
     height: 270px !important;
   }
 
-  /* 📱 総合進捗度・平均正答率のアルファベットランクを縦揃え */
+  /* 📱 総合進捗率・平均正答率のアルファベットランクを縦揃え */
   #student-table .rank-value-wrap {
     display: inline-flex;
     align-items: baseline;
@@ -298,7 +298,7 @@
     box-sizing: border-box;
   }
 
-/* 📱 スマホ用：過去問「科目別 正解率・達成度分析」テーブルを横スクロールなしで収める */
+/* 📱 スマホ用：過去問「科目別 正答率・達成度分析」テーブルを横スクロールなしで収める */
   #view-analysis-container-4choice .subject-achievement-table-wrap {
     max-height: 300px;
     overflow-y: auto;
@@ -806,7 +806,7 @@ width: 100%;
             <th style="padding: 8px;">クラス名</th>
             <th style="padding: 8px;">識別情報</th>
             <th style="padding: 8px;">シリアルコード</th>
-            <th style="padding: 8px; text-align: center;">総合進捗度</th>
+            <th style="padding: 8px; text-align: center;">総合進捗率</th>
             <th style="padding: 8px; text-align: center;">平均正答率</th>
             <th style="padding: 8px; text-align: center;">GM達成</th>
             <th style="padding: 8px;">指導ステータス</th>
@@ -945,7 +945,7 @@ width: 100%;
   <div id="view-analysis-container-4choice" style="display: none;">
     <div class="card-panel">
       <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
-        <h4 style="margin:0; font-size:0.95rem; color:#1e293b;">🎯 過去問回別 集団正解率（%）</h4>
+        <h4 style="margin:0; font-size:0.95rem; color:#1e293b;">🎯 過去問回別 集団正答率（%）</h4>
         <div class="past-exam-filter-bar" style="display:flex; flex-direction:column; align-items:flex-end; gap:6px; margin-left:auto;">
           <div class="past-exam-filter-controls" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
             <div class="past-exam-filter-item" style="display:inline-flex; align-items:center; gap:4px;">
@@ -965,16 +965,16 @@ width: 100%;
         </div>
       </div>
       <div style="background:#fff3f3; border:1px solid #ffccd5; padding:12px; border-radius:8px; margin-bottom:14px;">
-        <div style="font-size:0.8rem; font-weight:bold; color:#e74c3c; margin-bottom:4px;">⚠️ 正解率ワースト5問題（高難易度）</div>
+        <div style="font-size:0.8rem; font-weight:bold; color:#e74c3c; margin-bottom:4px;">⚠️ 正答率ワースト5問題（高難易度）</div>
         <div id="worst-questions-list" style="font-size:0.78rem; color:#2c3e50;">集計中...</div>
       </div>
       <div id="question-grid-container" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(66px, 1fr)); gap:6px;"></div>
     </div>
 
-    <!-- 📚 科目別 正解率・達成度分析 -->
+    <!-- 📚 科目別 正答率・達成度分析 -->
     <div class="card-panel">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
-        <h4 style="margin:0; font-size:0.95rem; color:#1e293b;">📚 科目別 正解率・達成度分析</h4>
+        <h4 style="margin:0; font-size:0.95rem; color:#1e293b;">📚 科目別 正答率・達成度分析</h4>
         <div class="past-exam-filter-controls" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <div class="past-exam-filter-item" style="display:inline-flex; align-items:center; gap:4px;">
             <label for="analysis-subject-select-4choice" style="font-size:0.72rem; font-weight:bold; color:#475569; white-space:nowrap;">科目:</label>
@@ -1024,7 +1024,7 @@ width: 100%;
   <div id="view-together-container-4choice" style="display: none;">
     <div class="card-panel">
       <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
-        <h4 style="margin:0; font-size:0.95rem; color:#0369a1;">🤝 皆が苦手な問題<br>（全体正解率 60%未満の科目別抽出）</h4>
+        <h4 style="margin:0; font-size:0.95rem; color:#0369a1;">🤝 皆が苦手な問題<br>（全体正答率 60%未満の科目別抽出）</h4>
         <div class="past-exam-filter-bar" style="display:flex; flex-direction:column; align-items:flex-end; gap:6px; margin-left:auto;">
           <div class="past-exam-filter-controls" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
             <div class="past-exam-filter-item" style="display:inline-flex; align-items:center; gap:4px;">
@@ -1111,10 +1111,10 @@ width: 100%;
       </div>
     </div>
 
-    <!-- 📖 10科目数値詳細 (進捗度・正答率 ＆ S〜Eランク) -->
+    <!-- 📖 10科目数値詳細 (進捗率・正答率 ＆ S〜Eランク) -->
     <div style="background:#ffffff; border:1px solid #e2e8f0; padding:12px; border-radius:8px; margin-bottom:14px;">
       <h4 style="margin:0 0 10px 0; font-size:0.85rem; color:#1e293b; border-left:4px solid #0984e3; padding-left:8px;">
-        📖 科目別詳細データ（進捗度・正答率）
+        📖 科目別詳細データ（進捗率・正答率）
       </h4>
       <div id="modal-subject-grid" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap:8px;">
         <!-- JavaScriptから動的に出力 -->
@@ -1169,7 +1169,7 @@ width: 100%;
 
     <!-- 重要復習一覧 -->
     <div style="font-size:0.85rem; font-weight:bold; color:#e74c3c;">🔥 重要復習 一覧</div>
-    <div style="font-size:0.7rem; color:#64748b; margin-bottom:4px;">※本人が誤答し、かつ集団正解率が80%以上の要復習問</div>
+    <div style="font-size:0.7rem; color:#64748b; margin-bottom:4px;">※本人が誤答し、かつ集団正答率が80%以上の要復習問</div>
     <div id="modal-4c-wrong-questions-box" style="background:#fff5f5; border:1px solid #ffccd5; padding:8px; border-radius:8px; min-height:44px; max-height:110px; overflow-y:auto; margin-bottom:14px;">
       なし
     </div>
@@ -1250,7 +1250,7 @@ function openStudentModal(studentId) {
     DASHBOARD_SUBJECTS_DEF.forEach(sub => {
       const stat = (student.subjects && student.subjects[sub.id]) ? student.subjects[sub.id] : { progress: 0, accuracy: 0 };
 
-      // 🏃 努力（進捗度）ランクの算出
+      // 🏃 努力（進捗率）ランクの算出
       const progRank = getSelfGrowthRank(stat.progress, 'progress');
 
       // 🎯 実力（正答率）ランクの算出（進捗率が10%超の場合のみ判定、10%以下の場合は '-' ）
@@ -1329,7 +1329,7 @@ function drawStudentHistoryChart(history) {
       labels: dates,
       datasets: [
         {
-          label: '総合進捗度 (%)',
+          label: '総合進捗率 (%)',
           data: progressData,
           borderColor: '#3498db',
           backgroundColor: 'rgba(52, 152, 219, 0.1)',
@@ -1415,7 +1415,7 @@ function drawStudentRadarChart(mySubjects = {}) {
       labels: labels,
       datasets: [
         {
-          label: '本人：進捗度 (%)',
+          label: '本人：進捗率 (%)',
           data: myProg,
           backgroundColor: 'rgba(52, 152, 219, 0.2)',
           borderColor: '#3498db',
@@ -2025,7 +2025,7 @@ const [usersRes, logsRes, codesRes] = await Promise.all([
       const overallProgress = Math.min(100, Math.round((totalMasteredCount / totalAllQuestions) * 100));
       const overallAccuracy = totalAnsAll > 0 ? Math.round((totalCorrectAll / totalAnsAll) * 100) : 0;
 
-      // 全問題習得（100%）かつ 1問以上解答済みで全問正解（正答率100%）の場合のみGM判定
+      // 全問題習得（100%）かつ 1問以上解答済みで全問正答（正答率100%）の場合のみGM判定
       if (overallProgress >= 100 && totalAnsAll > 0 && overallAccuracy >= 100) {
         userGmCount = 1;
       }
@@ -2042,7 +2042,7 @@ const [usersRes, logsRes, codesRes] = await Promise.all([
         school: u.school_name || codeToSchoolMap[normUserCode] || '未設定',
         className: u.class_name || codeToClassMap[normUserCode] || '一般',
         studentName: u.student_name || u.serial_code || '受講生',
-        totalProgress: overallProgress,       // 総合進捗度 (%)
+        totalProgress: overallProgress,       // 総合進捗率 (%)
         totalAccuracy: overallAccuracy,       // 平均正答率 (%)
         gmCount: userGmCount,                // GM達成
         timestamp: lastActiveStr,             // 最終報告日時
@@ -2614,7 +2614,7 @@ function applyFilters() {
           <button type="button" class="btn-edit-ident" data-user-id="${escapeHTML(student.id)}" data-current-ident="${escapeHTML(student.studentName || '')}" title="識別情報を編集" style="margin-left:6px; padding:2px 6px; font-size:0.68rem; border:1px solid #cbd5e1; border-radius:4px; background:#f8fafc; color:#334155; cursor:pointer;">編集</button>
         </td>
         <td data-label="シリアルコード"><code style="font-size:0.8rem; background:#f1f2f6; padding:2px 6px; border-radius:4px;">${escapeHTML(student.email || student.code || '')}</code></td>
-        <td data-label="総合進捗度" style="text-align:center; font-weight:bold;">
+        <td data-label="総合進捗率" style="text-align:center; font-weight:bold;">
           <span class="rank-value-wrap">
             <b class="rank-letter" style="color:#0984e3;">${overallProgRank}</b>
             <small class="rank-percent">(${progress}%)</small>
@@ -3238,7 +3238,7 @@ function renderAll4ChoiceAnalysis() {
   renderStatisticsAdmin(allRecords, targetRecords, selectedRound);
 }
 
-// 1. 📋 Sub-view 2: 設問別正解率グリッド & ワースト5（科目絞り込み対応）
+// 1. 📋 Sub-view 2: 設問別正答率グリッド & ワースト5（科目絞り込み対応）
 function renderExamAnalysisGrid(targetRecords, selectedRound, selectedSubjectId = '') {
   const container = document.getElementById('question-grid-container');
   const worstEl = document.getElementById('worst-questions-list');
@@ -3289,12 +3289,12 @@ function renderExamAnalysisGrid(targetRecords, selectedRound, selectedSubjectId 
   } else {
     accList.sort((a, b) => a.acc - b.acc);
     worstEl.innerHTML = accList.slice(0, 5).map((item, idx) =>
-      `<span style="display:inline-block; margin-right:14px;"><b>${idx + 1}位: 問${item.qNum}</b> (正解率 <span style="color:#b91c1c; font-weight:bold;">${item.acc}%</span>)</span>`
+      `<span style="display:inline-block; margin-right:14px;"><b>${idx + 1}位: 問${item.qNum}</b> (正答率 <span style="color:#b91c1c; font-weight:bold;">${item.acc}%</span>)</span>`
     ).join('');
   }
 }
 
-// 1.5 📚 Sub-view 2: 科目別 正解率・達成度分析
+// 1.5 📚 Sub-view 2: 科目別 正答率・達成度分析
 function renderSubjectAchievement4Choice(targetRecords, selectedRound) {
   const avgAccEl = document.getElementById('subject-avg-acc-4choice');
   const targetCountEl = document.getElementById('subject-target-count-4choice');
@@ -3439,7 +3439,7 @@ function renderSubjectAchievement4Choice(targetRecords, selectedRound) {
   }).join('');
 }
 
-// 2. 🤝 Sub-view 3: 皆が苦手な問題（正解率60%未満の科目別抽出）
+// 2. 🤝 Sub-view 3: 皆が苦手な問題（正答率60%未満の科目別抽出）
 function renderTogetherProblemsAdmin(targetRecords, selectedRound) {
   const container = document.getElementById('together-subjects-list');
   const totalBadge = document.getElementById('together-total-count-badge');
@@ -3491,7 +3491,7 @@ function renderTogetherProblemsAdmin(targetRecords, selectedRound) {
     const border = items.length > 0 ? '#bae6fd' : '#e2e8f0';
 
     const inner = items.length === 0
-      ? '<div style="font-size:0.74rem; color:#15803d; padding:4px 0;">🎉 正解率60%未満の苦手問題はありません</div>'
+      ? '<div style="font-size:0.74rem; color:#15803d; padding:4px 0;">🎉 正答率60%未満の苦手問題はありません</div>'
       : '<div style="display:flex; flex-wrap:wrap; gap:5px; margin-top:6px;">' +
         items.map(it => `<span style="background:#fff; border:1px solid #74b9ff; color:#0369a1; padding:3px 7px; border-radius:6px; font-size:0.74rem; font-weight:bold;">第${escapeHTML(String(it.round))}回 問${Number(it.qNum)} <small>(${Number(it.rate)}%)</small></span>`).join('') +
         '</div>';
@@ -3629,7 +3629,7 @@ function open4ChoiceStudentModal(studentId) {
   document.getElementById('modal-4c-rank').innerHTML = roundsCount > 0 ? getRankLabel(overallAcc) : '-';
   document.getElementById('modal-4c-acc').textContent = roundsCount > 0 ? `${overallAcc}%` : '--%';
 
-  // 回ごとの集団正解率（80%以上判定用）を算出
+  // 回ごとの集団正答率（80%以上判定用）を算出
   const recordsByRound = {};
   allRecords.forEach(r => {
     if (!recordsByRound[r.round]) recordsByRound[r.round] = [];
