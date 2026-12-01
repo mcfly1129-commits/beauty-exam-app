@@ -50,6 +50,32 @@
     grid-template-columns: 1fr !important;
   }
 
+  /* 📱 総合進捗度・平均正答率のアルファベットランクを縦揃え */
+  #student-table .rank-value-wrap {
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 4px;
+    min-width: 74px;
+  }
+
+  #student-table .rank-letter {
+    display: inline-block;
+    width: 20px;
+    text-align: center;
+    font-size: 0.92rem;
+    line-height: 1;
+  }
+
+  #student-table .rank-percent {
+    display: inline-block;
+    min-width: 44px;
+    text-align: right;
+    color: #7f8c8d;
+    font-weight: normal;
+    font-size: 0.72rem;
+  }
+
   /* 📱 スマホ用：2択学習の学生一覧をカード表示に最適化 */
   #panel-2choice .card-panel:has(#student-table) {
     padding: 10px !important;
@@ -2282,8 +2308,18 @@ function applyFilters() {
           <button type="button" class="btn-edit-ident" data-user-id="${escapeHTML(student.id)}" data-current-ident="${escapeHTML(student.studentName || '')}" title="識別情報を編集" style="margin-left:6px; padding:2px 6px; font-size:0.68rem; border:1px solid #cbd5e1; border-radius:4px; background:#f8fafc; color:#334155; cursor:pointer;">編集</button>
         </td>
         <td data-label="シリアルコード"><code style="font-size:0.8rem; background:#f1f2f6; padding:2px 6px; border-radius:4px;">${escapeHTML(student.email || student.code || '')}</code></td>
-        <td data-label="総合進捗度" style="text-align:center; font-weight:bold;"><b style="color:#0984e3;">${overallProgRank}</b> <small style="color:#7f8c8d;">(${progress}%)</small></td>
-        <td data-label="平均正答率" style="text-align:center; font-weight:bold;"><b style="color:#2ecc71;">${overallAccRank}</b> <small style="color:#7f8c8d;">(${accuracy}%)</small></td>
+        <td data-label="総合進捗度" style="text-align:center; font-weight:bold;">
+          <span class="rank-value-wrap">
+            <b class="rank-letter" style="color:#0984e3;">${overallProgRank}</b>
+            <small class="rank-percent">(${progress}%)</small>
+          </span>
+        </td>
+        <td data-label="平均正答率" style="text-align:center; font-weight:bold;">
+          <span class="rank-value-wrap">
+            <b class="rank-letter" style="color:#2ecc71;">${overallAccRank}</b>
+            <small class="rank-percent">(${accuracy}%)</small>
+          </span>
+        </td>
         <td data-label="GM達成" style="text-align:center;">${parseInt(student.gmCount || 0, 10)}</td>
         <td data-label="指導ステータス">${statusBadge}</td>
         <td data-label="操作" style="text-align:center;">
