@@ -229,6 +229,63 @@
     padding: 8px 10px !important;
     font-size: 0.8rem !important;
   }
+
+  /* 📱 スマホ用：4択カルテ「過去問実施・得点記録一覧」をカード表示に最適化 */
+  #student-detail-modal-4choice #modal-4c-detail-table-body {
+    display: block;
+    width: 100%;
+  }
+
+  #student-detail-modal-4choice table:has(#modal-4c-detail-table-body),
+  #student-detail-modal-4choice table:has(#modal-4c-detail-table-body) thead,
+  #student-detail-modal-4choice #modal-4c-detail-table-body tr,
+  #student-detail-modal-4choice #modal-4c-detail-table-body td {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  #student-detail-modal-4choice table:has(#modal-4c-detail-table-body) thead {
+    display: none;
+  }
+
+  #student-detail-modal-4choice #modal-4c-detail-table-body tr {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 8px 12px;
+    margin-bottom: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  }
+
+  #student-detail-modal-4choice #modal-4c-detail-table-body tr:last-child {
+    margin-bottom: 0;
+  }
+
+  #student-detail-modal-4choice #modal-4c-detail-table-body td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 0;
+    border-bottom: 1px dashed #e2e8f0;
+    text-align: right !important;
+    white-space: nowrap;
+    font-size: 0.78rem;
+  }
+
+  #student-detail-modal-4choice #modal-4c-detail-table-body td::before {
+    content: attr(data-label);
+    font-weight: bold;
+    color: #475569;
+    font-size: 0.74rem;
+    text-align: left;
+    flex-shrink: 0;
+  }
+
+  #student-detail-modal-4choice #modal-4c-detail-table-body td:last-child {
+    border-bottom: none;
+  }
 }
 
 .chart-card {
@@ -3475,11 +3532,11 @@ function open4ChoiceStudentModal(studentId) {
 
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td style="text-align:center;"><b>第${escapeHTML(String(rec.round))}回</b></td>
-        <td style="text-align:center;"><b style="color:#e74c3c;">${roundAbsCount} 問</b></td>
-        <td style="text-align:center;"><b>${Number(rec.totalScore || 0)}</b> / 55点</td>
-        <td style="text-align:center;"><b>${Number(rec.totalAccuracy || 0)}%</b></td>
-        <td style="text-align:center;"><span style="color:#e74c3c; font-weight:bold;">${wrongList.length} 問</span></td>
+        <td data-label="実施回" style="text-align:center;"><b>第${escapeHTML(String(rec.round))}回</b></td>
+        <td data-label="重要復習問数" style="text-align:center;"><b style="color:#e74c3c;">${roundAbsCount} 問</b></td>
+        <td data-label="総合得点" style="text-align:center;"><b>${Number(rec.totalScore || 0)}</b> / 55点</td>
+        <td data-label="正答率" style="text-align:center;"><b>${Number(rec.totalAccuracy || 0)}%</b></td>
+        <td data-label="誤答問題数" style="text-align:center;"><span style="color:#e74c3c; font-weight:bold;">${wrongList.length} 問</span></td>
       `;
       tbody.appendChild(tr);
     });
