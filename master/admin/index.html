@@ -91,33 +91,65 @@ width: 100%;
     .header-box {
       background: #ffffff;
       border-radius: 12px;
-      padding: 16px 20px;
-      margin-bottom: 16px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
       border: 1px solid #e2e8f0;
       box-shadow: 0 2px 6px rgba(0,0,0,0.04);
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
     }
     .admin-nav-tabs {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       margin-bottom: 16px;
       border-bottom: 2px solid #cbd5e1;
       padding-bottom: 2px;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
     }
     .tab-btn {
-      padding: 10px 16px;
+      padding: 9px 14px;
       border: 1px solid #cbd5e1;
       border-bottom: none;
       background: #f1f5f9;
       border-radius: 8px 8px 0 0;
       font-weight: bold;
-      font-size: 0.88rem;
+      font-size: 0.85rem;
       color: #475569;
       cursor: pointer;
       white-space: nowrap;
+    }
+    @media (max-width: 540px) {
+      .header-box {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 12px 14px;
+        gap: 10px;
+      }
+      .header-box h2 {
+        font-size: 1.05rem !important;
+        line-height: 1.35;
+      }
+      .header-actions {
+        width: 100%;
+        justify-content: flex-end;
+        padding-top: 8px;
+        border-top: 1px dashed #e2e8f0;
+      }
+      .tab-btn {
+        flex: 1;
+        padding: 9px 8px;
+        font-size: 0.78rem;
+        text-align: center;
+      }
     }
     .tab-btn.active {
       background: #0984e3;
@@ -223,9 +255,9 @@ width: 100%;
       <h2 style="margin: 0; font-size: 1.15rem; color: #1e293b;">🛠️ 統合教員・管理者ポータル</h2>
       <span style="font-size: 0.78rem; color: #64748b;">ログイン中: <b id="teacher-name-disp" style="color:#d35400;">教員管理者</b></span>
     </div>
-    <div>
-      <a href="../app/index.html" style="font-size: 0.8rem; color: #0984e3; font-weight: bold; text-decoration: none; margin-right: 12px;">📱 学習画面へ</a>
-      <button onclick="handleTeacherLogout()" style="background:#e2e8f0; border:none; padding:6px 12px; border-radius:6px; font-size:0.75rem; cursor:pointer; font-weight:bold;">ログアウト</button>
+    <div class="header-actions">
+      <a href="../app/index.html" style="font-size: 0.8rem; color: #0984e3; font-weight: bold; text-decoration: none; white-space: nowrap;">📱 学習画面へ</a>
+      <button onclick="handleTeacherLogout()" style="background:#e2e8f0; border:none; padding:6px 12px; border-radius:6px; font-size:0.75rem; cursor:pointer; font-weight:bold; white-space: nowrap;">ログアウト</button>
     </div>
   </div>
 
