@@ -194,6 +194,30 @@ width: 100%;
       text-align: left;
       border-bottom: 1px solid #e2e8f0;
     }
+    .codes-table {
+      min-width: 620px;
+    }
+    .codes-table th,
+    .codes-table td {
+      white-space: nowrap;
+      padding: 9px 10px;
+      font-size: 0.8rem;
+    }
+    @media (max-width: 540px) {
+      .codes-list-header {
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 8px;
+      }
+      .codes-table {
+        min-width: 540px;
+      }
+      .codes-table th,
+      .codes-table td {
+        padding: 8px 8px;
+        font-size: 0.75rem;
+      }
+    }
     th {
       background-color: #f1f5f9;
       color: #334155;
@@ -294,12 +318,12 @@ width: 100%;
       </div>
 
       <div class="card-panel">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <h3 style="margin: 0; font-size: 1rem;">📋 発行済みシリアルコード一覧</h3>
-          <button onclick="loadSerialCodesTable()" style="padding:4px 10px; font-size:0.75rem; border:1px solid #0984e3; color:#0984e3; background:none; border-radius:6px; cursor:pointer; font-weight:bold;">🔄 更新</button>
+        <div class="codes-list-header" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <h3 style="margin: 0; font-size: 1rem; line-height: 1.4;">📋 発行済みシリアルコード一覧</h3>
+          <button onclick="loadSerialCodesTable()" style="padding:5px 10px; font-size:0.75rem; border:1px solid #0984e3; color:#0984e3; background:none; border-radius:6px; cursor:pointer; font-weight:bold; white-space:nowrap; flex-shrink:0;">🔄 更新</button>
         </div>
-        <div style="overflow-x:auto;">
-          <table>
+        <div style="overflow-x:auto; -webkit-overflow-scrolling:touch;">
+          <table class="codes-table">
             <thead>
               <tr>
                 <th>コード</th>
