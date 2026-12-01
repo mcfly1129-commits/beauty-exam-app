@@ -1038,7 +1038,7 @@ width: 100%;
         <thead>
           <tr style="background:#f1f5f9;">
             <th style="padding:8px; text-align:center;">実施回</th>
-            <th style="padding:8px; text-align:center;">重要復習問数</th>
+            <th style="padding:8px; text-align:center;">重要復習</th>
             <th style="padding:8px; text-align:center;">総合得点</th>
             <th style="padding:8px; text-align:center;">正答率</th>
             <th style="padding:8px; text-align:center;">誤答数</th>
@@ -3492,7 +3492,7 @@ function open4ChoiceStudentModal(studentId) {
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td data-label="実施回" style="text-align:center;"><b>第${escapeHTML(String(rec.round))}回</b></td>
-        <td data-label="重要復習問数" style="text-align:center;"><b style="color:#e74c3c;">${roundAbsCount} 問</b></td>
+        <td data-label="重要復習" style="text-align:center;"><b style="color:#e74c3c;">${roundAbsCount} 問</b></td>
         <td data-label="総合得点" style="text-align:center;"><b>${Number(rec.totalScore || 0)}</b> / 55点</td>
         <td data-label="正答率" style="text-align:center;"><b>${Number(rec.totalAccuracy || 0)}%</b></td>
         <td data-label="誤答数" style="text-align:center;"><span style="color:#e74c3c; font-weight:bold;">${wrongList.length} 問</span></td>
