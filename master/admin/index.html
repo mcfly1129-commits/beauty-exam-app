@@ -18,6 +18,19 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
 
+.badge-alert {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: bold;
+}
+.badge-alert.alert-yellow {
+  background-color: #fff3cd;
+  color: #856404;
+  border: 1px solid #ffeeba;
+}  
+
 /* 📊 4大マクロ統計分析グラフ：2×2均等グリッド */
 .dashboard-grid {
   display: grid;
@@ -29,6 +42,12 @@
 @media (max-width: 680px) {
   .dashboard-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  #together-subjects-list {
+    grid-template-columns: 1fr !important;
   }
 }
 
@@ -621,11 +640,23 @@ width: 100%;
   <!-- 🤝 Sub-view 3: 苦手問題コンテナ（-教科担当-） -->
   <div id="view-together-container-4choice" style="display: none;">
     <div class="card-panel">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:6px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
         <h4 style="margin:0; font-size:0.95rem; color:#0369a1;">🤝 皆が苦手な問題（全体正解率 60%未満の科目別抽出）</h4>
-        <span id="together-total-count-badge" style="font-size:0.75rem; background:#0984e3; color:white; padding:3px 10px; border-radius:12px; font-weight:bold;">総計 0問 該当</span>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <label for="together-round-select-4choice" style="font-size:0.72rem; font-weight:bold; color:#475569;">過去問回:</label>
+          <select id="together-round-select-4choice" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem; background:#fff;">
+            <option value="">全回集計</option>
+          </select>
+
+          <label for="together-subject-select-4choice" style="font-size:0.72rem; font-weight:bold; color:#475569;">科目:</label>
+          <select id="together-subject-select-4choice" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.75rem; background:#fff;">
+            <option value="all">全科目</option>
+          </select>
+
+          <span id="together-total-count-badge" style="font-size:0.75rem; background:#0984e3; color:white; padding:3px 10px; border-radius:12px; font-weight:bold;">総計 0問 該当</span>
+        </div>
       </div>
-      <div id="together-subjects-list" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:10px;"></div>
+      <div id="together-subjects-list" style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px;"></div>
     </div>
   </div>
 
@@ -1141,6 +1172,14 @@ function drawStudentRadarChart(mySubjects = {}) {
       if (searchInput4Choice) searchInput4Choice.value = '';
       const sortSel4Choice = document.getElementById('sort-key-4choice');
       if (sortSel4Choice) sortSel4Choice.value = 'time-desc';
+
+      const itemSubSel4Choice = document.getElementById('analysis-item-subject-select-4choice');
+      if (itemSubSel4Choice) itemSubSel4Choice.value = '';
+      const subSel4Choice = document.getElementById('analysis-subject-select-4choice');
+      if (subSel4Choice) subSel4Choice.value = 'all';
+      const togetherSubSel4Choice = document.getElementById('together-subject-select-4choice');
+      if (togetherSubSel4Choice) togetherSubSel4Choice.value = 'all';
+
       current4ChoicePage = 1;
       renderAll4ChoiceAnalysis();
     });
@@ -2586,10 +2625,40 @@ function init4ChoiceSubjectSelectors() {
   }
 }
 
+function initTogetherFilterSelectors() {
+  const roundSel = document.getElementById('together-round-select-4choice');
+  if (roundSel && roundSel.options.length <= 1) {
+    for (let r = 54; r >= 41; r--) {
+      const opt = document.createElement('option');
+      opt.value = String(r);
+      opt.textContent = `第${r}回過去問`;
+      roundSel.appendChild(opt);
+    }
+    roundSel.addEventListener('change', () => {
+      renderAll4ChoiceAnalysis();
+    });
+  }
+
+  const subSel = document.getElementById('together-subject-select-4choice');
+  if (subSel && subSel.options.length <= 1) {
+    const subjects = typeof PAST_EXAM_SUBJECTS !== 'undefined' ? PAST_EXAM_SUBJECTS : [];
+    subjects.forEach(subj => {
+      const opt = document.createElement('option');
+      opt.value = String(subj.id);
+      opt.textContent = `${subj.id}. ${subj.shortName || subj.name}`;
+      subSel.appendChild(opt);
+    });
+    subSel.addEventListener('change', () => {
+      renderAll4ChoiceAnalysis();
+    });
+  }
+}
+
 function renderAll4ChoiceAnalysis() {
   if (typeof init4ChoiceRoundSelector === 'function') init4ChoiceRoundSelector();
   if (typeof populate4ChoiceSchoolFilter === 'function') populate4ChoiceSchoolFilter();
   init4ChoiceSubjectSelectors();
+  initTogetherFilterSelectors();
 
   // サブタブ1「学生一覧」のデータ更新
   render4ChoiceStudentTable();
@@ -2672,9 +2741,14 @@ function renderAll4ChoiceAnalysis() {
   }
 
   const selectedSubjectId = document.getElementById('analysis-item-subject-select-4choice')?.value || '';
+  const togetherRoundSel = document.getElementById('together-round-select-4choice');
+  const effectiveTogetherRound = (togetherRoundSel && togetherRoundSel.value !== '')
+    ? String(togetherRoundSel.value)
+    : selectedRound;
+
   renderExamAnalysisGrid(targetRecords, selectedRound, selectedSubjectId);
   renderSubjectAchievement4Choice(targetRecords, selectedRound);
-  renderTogetherProblemsAdmin(targetRecords, selectedRound);
+  renderTogetherProblemsAdmin(targetRecords, effectiveTogetherRound);
   renderStatisticsAdmin(allRecords, targetRecords, selectedRound);
 }
 
@@ -2878,15 +2952,24 @@ function renderTogetherProblemsAdmin(targetRecords, selectedRound) {
   const totalBadge = document.getElementById('together-total-count-badge');
   if (!container) return;
 
-  const subjects = typeof PAST_EXAM_SUBJECTS !== 'undefined' ? PAST_EXAM_SUBJECTS : [];
-  if (!targetRecords || targetRecords.length === 0) {
-    container.innerHTML = '<div style="color:#94a3b8; font-size:0.8rem; padding:16px; text-align:center;">対象データがありません。</div>';
+  const allSubjects = typeof PAST_EXAM_SUBJECTS !== 'undefined' ? PAST_EXAM_SUBJECTS : [];
+  const selectedSubId = document.getElementById('together-subject-select-4choice')?.value || 'all';
+  const subjects = (selectedSubId && selectedSubId !== 'all')
+    ? allSubjects.filter(s => String(s.id) === String(selectedSubId))
+    : allSubjects;
+
+  const roundFilteredRecords = selectedRound
+    ? (targetRecords || []).filter(rec => String(rec.round) === String(selectedRound))
+    : (targetRecords || []);
+
+  if (!roundFilteredRecords || roundFilteredRecords.length === 0) {
+    container.innerHTML = '<div style="grid-column:1 / -1; color:#94a3b8; font-size:0.8rem; padding:16px; text-align:center;">対象データがありません。</div>';
     if (totalBadge) totalBadge.innerText = '総計 0問 該当';
     return;
   }
 
   const recordsByRound = {};
-  targetRecords.forEach(rec => {
+  roundFilteredRecords.forEach(rec => {
     if (!recordsByRound[rec.round]) recordsByRound[rec.round] = [];
     recordsByRound[rec.round].push(rec);
   });
