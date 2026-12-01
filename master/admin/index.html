@@ -46,6 +46,17 @@
 }
 
 @media (max-width: 768px) {
+  /* 📱 スマホ用：全科目表示時の集団正解率グリッドをスクロール可能にする */
+  #question-grid-container.all-subjects-grid {
+    max-height: 240px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 2px 4px 2px 0;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #f8fafc;
+  }
+
   #together-subjects-list {
     grid-template-columns: 1fr !important;
   }
@@ -3126,6 +3137,10 @@ function renderExamAnalysisGrid(targetRecords, selectedRound, selectedSubjectId 
   const matchedSubj = selectedSubjectId
     ? subjects.find(s => String(s.id) === String(selectedSubjectId))
     : null;
+
+  // 👇 全科目表示（matchedSubj なし）のときだけスクロール用クラスを付与
+  container.classList.toggle('all-subjects-grid', !matchedSubj);
+  
   const startQ = matchedSubj ? Number(matchedSubj.startQ) : 1;
   const endQ = matchedSubj ? Number(matchedSubj.endQ) : 55;
 
