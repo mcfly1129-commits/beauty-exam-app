@@ -287,6 +287,35 @@
     min-height: 36px;
     box-sizing: border-box;
   }
+
+/* 📱 スマホ用：過去問「科目別 正解率・達成度分析」テーブルの改行崩れ防止 */
+  #view-analysis-container-4choice .subject-achievement-table-wrap {
+    max-height: 280px;
+    overflow-y: auto;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #view-analysis-container-4choice .subject-achievement-table {
+    min-width: 440px;
+    width: 100%;
+    font-size: 0.74rem;
+  }
+
+  #view-analysis-container-4choice .subject-achievement-table th,
+  #view-analysis-container-4choice .subject-achievement-table td {
+    padding: 7px 6px !important;
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+
+  #view-analysis-container-4choice .subject-achievement-code-cell .sub-ident {
+    display: block;
+    font-size: 0.68rem;
+    color: #64748b;
+    margin-top: 1px;
+  }
+
 }
 
 .chart-card {
@@ -940,9 +969,9 @@ width: 100%;
         </div>
       </div>
 
-      <div id="subject-achievement-summary-4choice" style="font-size:0.8rem; color:#334155; margin-bottom:10px;"></div>
-      <div style="max-height:280px; overflow-y:auto; overflow-x:auto;">
-        <table style="width:100%; border-collapse:collapse; font-size:0.78rem; margin-top:0;">
+      <div id="subject-achievement-summary-4choice" style="font-size:0.78rem; color:#334155; margin-bottom:10px; line-height:1.5;"></div>
+      <div class="subject-achievement-table-wrap" style="max-height:280px; overflow-y:auto; overflow-x:auto;">
+        <table class="subject-achievement-table" style="width:100%; border-collapse:collapse; font-size:0.78rem; margin-top:0;">
           <thead>
             <tr style="background:#f8fafc; border-bottom:2px solid #cbd5e1;">
               <th style="padding:8px; text-align:left;">コード / 識別情報</th>
@@ -3298,9 +3327,12 @@ function renderSubjectAchievement4Choice(targetRecords, selectedRound) {
   if (targetCountEl) targetCountEl.textContent = `${validCount}件`;
   if (summaryEl) {
     summaryEl.innerHTML = `
-      <b>対象科目:</b> ${escapeHTML(subjectLabel)}（${escapeHTML(roundLabel)}） <br>
-      <b>平均正答率:</b> <span style="color:#0984e3; font-weight:bold;">${avgRate}%</span> /
-      <b>対象データ数:</b> ${validCount}件
+      <div><b>対象科目:</b> ${escapeHTML(subjectLabel)}（${escapeHTML(roundLabel)}）</div>
+      <div style="margin-top:2px;">
+        <b>平均正答率:</b> <span style="color:#0984e3; font-weight:bold;">${avgRate}%</span>
+        <span style="color:#94a3b8; margin:0 6px;">/</span>
+        <b>対象データ数:</b> ${validCount}件
+      </div>
     `;
   }
 
@@ -3310,8 +3342,8 @@ function renderSubjectAchievement4Choice(targetRecords, selectedRound) {
     const rateText = r.rate !== null ? `${r.rate}%` : '--';
     const rateColor = r.rate === null ? '#94a3b8' : (r.rate >= 60 ? '#15803d' : '#b91c1c');
     const codeLine = r.studentName && r.studentName !== r.code
-      ? `<b>${escapeHTML(r.code)}</b><br><span style="font-size:0.68rem; color:#64748b;">${escapeHTML(r.studentName)}</span>`
-      : `<b>${escapeHTML(r.code || '-')}</b>`;
+      ? `<div class="subject-achievement-code-cell"><b style="white-space:nowrap;">${escapeHTML(r.code)}</b><span class="sub-ident">${escapeHTML(r.studentName)}</span></div>`
+      : `<div class="subject-achievement-code-cell"><b style="white-space:nowrap;">${escapeHTML(r.code || '-')}</b></div>`;
     const belongLine = `${escapeHTML(r.school)} / ${escapeHTML(r.className)}`;
     return `
       <tr>
