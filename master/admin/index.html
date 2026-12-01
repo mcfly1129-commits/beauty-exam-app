@@ -1896,56 +1896,91 @@ const [usersRes, logsRes, codesRes] = await Promise.all([
         }
       }
 
-      const logs2Choice = userLogs.filter(l => l.mode === '2choice');
+      const logs2ChoiceOrReset = userLogs
+        .filter(l => l.mode === '2choice' || l.mode === 'reset')
+        .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
 
-      // 10科目別の集計用変数
+      // 10科目別の集計用変数（コース別集計を合算する構造に変更）
       const subjectStats = {};
       DASHBOARD_SUBJECTS_DEF.forEach(sub => {
         subjectStats[sub.id] = { masteredIds: new Set(), totalAns: 0, totalCorrect: 0 };
       });
+      const courseStatsMap = {};
+      const ensureCourseStat = (cKey, subId) => {
+        if (!courseStatsMap[cKey]) {
+          courseStatsMap[cKey] = { subId, masteredIds: new Set(), totalAns: 0, totalCorrect: 0, qStreakMap: {} };
+        }
+        return courseStatsMap[cKey];
+      };
+      const rebuildSubjectStatsFromCourses = () => {
+        DASHBOARD_SUBJECTS_DEF.forEach(sub => {
+          subjectStats[sub.id] = { masteredIds: new Set(), totalAns: 0, totalCorrect: 0 };
+        });
+        Object.values(courseStatsMap).forEach(cs => {
+          const target = subjectStats[cs.subId];
+          if (!target) return;
+          cs.masteredIds.forEach(id => target.masteredIds.add(id));
+          target.totalAns += cs.totalAns;
+          target.totalCorrect += cs.totalCorrect;
+        });
+      };
 
-      const qStreakMap = {};
       const historyList = [];
       let lastActiveDate = null;
       let lastActiveTimestamp = 0;
       let userGmCount = 0;
 
-      // 2択ログを古い順にループ処理して進捗・正答率・時系列履歴を生成
-      logs2Choice.forEach(l => {
+      // 2択ログ・リセットログを古い順にループ処理して進捗・正答率・時系列履歴を生成
+      logs2ChoiceOrReset.forEach(l => {
+        const parsedDetails = parseLogDetails(l.details);
+
+        // 🔄 リセットログの場合は対象コースの集計を初期化
+        if (l.mode === 'reset') {
+          const resetItems = Array.isArray(parsedDetails) ? parsedDetails : (parsedDetails ? [parsedDetails] : []);
+          resetItems.forEach(item => {
+            const targetCKey = item?.course_key || l.subject_id;
+            if (targetCKey && courseStatsMap[targetCKey]) {
+              delete courseStatsMap[targetCKey];
+            }
+          });
+          rebuildSubjectStatsFromCourses();
+          return;
+        }
+
         const logDate = new Date(l.created_at);
         if (!lastActiveDate || logDate > lastActiveDate) {
           lastActiveDate = logDate;
           lastActiveTimestamp = logDate.getTime();
         }
 
-// 解答詳細 details の解析
-        const parsedDetails = parseLogDetails(l.details);
+        // 解答詳細 details の解析
         const rawAnswers = Array.isArray(parsedDetails)
           ? parsedDetails
           : (parsedDetails && Array.isArray(parsedDetails.answers) ? parsedDetails.answers : []);
         
         rawAnswers.forEach(ans => {
           const qId = ans.question_id;
-          const cKey = ans.course_key || l.subject_id;
+          const cKey = ans.course_key || l.subject_id || 'default';
           const subId = courseKeyToSubIdMap[cKey] || '01';
           const isCorrect = !!ans.is_correct;
+          const cs = ensureCourseStat(cKey, subId);
 
-          if (subjectStats[subId]) {
-            subjectStats[subId].totalAns++;
-            if (isCorrect) subjectStats[subId].totalCorrect++;
-          }
+          cs.totalAns++;
+          if (isCorrect) cs.totalCorrect++;
 
           if (qId) {
             if (isCorrect) {
-              qStreakMap[qId] = (qStreakMap[qId] || 0) + 1;
-              if (qStreakMap[qId] >= 1 && subjectStats[subId]) {
-                subjectStats[subId].masteredIds.add(qId);
+              cs.qStreakMap[qId] = (cs.qStreakMap[qId] || 0) + 1;
+              if (cs.qStreakMap[qId] >= 1) {
+                cs.masteredIds.add(qId);
               }
             } else {
-              qStreakMap[qId] = 0;
+              cs.qStreakMap[qId] = 0;
             }
           }
         });
+
+        rebuildSubjectStatsFromCourses();
 
         // このログ時点での総合進捗・正答率を算出
         let currentMasteredTotal = 0;
@@ -2112,16 +2147,28 @@ const [usersRes, logsRes, codesRes] = await Promise.all([
 
       let error = null;
       try {
-        const res = await supabase.from('serial_codes').insert([{
-          code: cleanCode,
-          school_name: schoolName,
-          class_name: className || null,
-          student_name: studentIdentifier || null,
-          max_uses: 1,
-          used_count: 0,
-          is_active: true
-        }]);
-        error = res.error;
+        const { data: existingCode, error: checkErr } = await supabase
+          .from('serial_codes')
+          .select('id')
+          .ilike('code', cleanCode)
+          .maybeSingle();
+
+        if (checkErr) {
+          error = checkErr;
+        } else if (existingCode) {
+          error = { message: `シリアルコード「${cleanCode}」は既に登録されています。` };
+        } else {
+          const res = await supabase.from('serial_codes').insert([{
+            code: cleanCode,
+            school_name: schoolName,
+            class_name: className || null,
+            student_name: studentIdentifier || null,
+            max_uses: 1,
+            used_count: 0,
+            is_active: true
+          }]);
+          error = res.error;
+        }
       } finally {
         if (submitBtn) {
           submitBtn.disabled = false;
@@ -2158,6 +2205,8 @@ const [usersRes, logsRes, codesRes] = await Promise.all([
         return;
       }
       await loadAdminDashboardSummary();
+      if (currentAdminTab === '2choice') render2ChoiceDashboard();
+      if (currentAdminTab === '4choice') renderAll4ChoiceAnalysis();
     }
 
 function getSelfGrowthRank(val, type) {
