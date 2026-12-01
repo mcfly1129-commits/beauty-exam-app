@@ -1009,7 +1009,7 @@ width: 100%;
           <thead>
             <tr style="background:#f8fafc; border-bottom:2px solid #cbd5e1;">
               <th style="padding:8px; text-align:left;">コード/識別情報</th>
-              <th style="padding:8px; text-align:left;">学校/クラス</th>
+              <th style="padding:8px; text-align:left;">学校ｸﾗｽ</th>
               <th style="padding:8px; text-align:center;">対象回</th>
               <th style="padding:8px; text-align:right;">正答率</th>
             </tr>
@@ -3057,7 +3057,7 @@ function render4ChoiceStudentTable() {
 
     tr.innerHTML = `
       <td data-label="コード/識別情報"><div><b>${escapeHTML(s.code)}</b><br><span style="font-size:0.68rem; color:#64748b;">${escapeHTML(s.studentName)}</span></div></td>
-      <td data-label="学校/クラス"><div><b>${escapeHTML(s.school)}</b><br><span style="font-size:0.68rem; color:#64748b;">${escapeHTML(s.className)}</span></div></td>
+      <td data-label="学校クラス"><div><b>${escapeHTML(s.school)}</b><br><span style="font-size:0.68rem; color:#64748b;">${escapeHTML(s.className)}</span></div></td>
       <td data-label="実施回数" style="white-space:nowrap;"><b>${s.roundsCount}</b> / 14回分</td>
       <td data-label="総合正答率">${accuracyDisplay}</td>
       <td data-label="指導ステータス" style="white-space:nowrap;">${statusBadge}</td>
