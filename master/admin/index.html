@@ -145,12 +145,27 @@ width: 100%;
         border-top: 1px dashed #e2e8f0;
       }
       .tab-btn {
-        flex: 1;
-        padding: 9px 8px;
-        font-size: 0.78rem;
-        text-align: center;
-      }
-    }
+    flex: 1;
+    padding: 9px 8px;
+    font-size: 0.78rem;
+    text-align: center;
+  }
+
+  /* 👇 追加：2択学習ダッシュボード見出しのスマホ最適化 */
+  .dashboard-header-bar {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 10px;
+  }
+  .dashboard-header-bar h3 {
+    font-size: 0.95rem !important;
+  }
+  .dashboard-header-bar #btn-recalculate {
+    width: 100%;
+    padding: 9px 12px !important;
+    text-align: center;
+  }
+}
     .tab-btn.active {
       background: #0984e3;
       color: #ffffff;
@@ -347,7 +362,7 @@ width: 100%;
 <div id="panel-2choice" class="tab-panel" style="display: none;">
 
 <!-- 🔄 ダッシュボード更新ヘッダーバー -->
-<div style="display: flex; justify-content: space-between; align-items: center; margin-top: 12px; margin-bottom: 12px; padding-top: 8px; border-top: 1px solid #e2e8f0; font-size: 0.78rem;">
+<div class="dashboard-header-bar" style="display: flex; justify-content: space-between; align-items: center; margin-top: 12px; margin-bottom: 12px; padding-top: 8px; border-top: 1px solid #e2e8f0; font-size: 0.78rem;">
   <h3 style="margin: 0; font-size: 1rem; color: #1e293b;">⚡ 2択学習 統合管理ダッシュボード</h3>
   <button id="btn-recalculate" onclick="refreshAllAdminData()" style="background-color: #ff9f43; color: white; border: none; padding: 6px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: bold; cursor: pointer; white-space: nowrap;">🔄 最新データに更新（再計算）</button>
 </div>
