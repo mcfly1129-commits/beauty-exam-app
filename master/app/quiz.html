@@ -433,19 +433,16 @@ function startDailyQuiz() {
     });
 
     async function syncProgressFromSupabase(user) {
-      const supabase = typeof getSupabaseClient === 'function' ? getSupabaseClient() : null;
-      const dbSource = (typeof window !== 'undefined' && window.ALL_QUESTIONS_DATABASE) ? window.ALL_QUESTIONS_DATABASE : null;
-      if (!supabase || !dbSource || !user || !user.id) return;
+const supabase = typeof getSupabaseClient === 'function' ? getSupabaseClient() : null;
+const dbSource = (typeof window !== 'undefined' && window.ALL_QUESTIONS_DATABASE) ? window.ALL_QUESTIONS_DATABASE : null;
+if (!supabase || !dbSource || !user || !user.serial_code) return;
 
-      try {
-        const { data: logs, error } = await supabase
-          .from('exam_logs')
-          .select('mode, subject_id, details, created_at')
-          .eq('user_id', user.id)
-          .in('mode', ['2choice', 'reset'])
-          .order('created_at', { ascending: true });
+try {
+const { data: logs, error } = await supabase.rpc('get_my_2choice_sync_logs', {
+p_actor_code: user.serial_code
+});
 
-        if (error || !logs || logs.length === 0) return;
+if (error || !logs || logs.length === 0) return;
 
         // 全コースのID→courseKey逆引きマップを作成
         const qIdToCourseMap = {};
