@@ -2141,19 +2141,25 @@ tr.innerHTML = `
     }
 
 async function toggleSerialCodeStatus(codeId, nextActiveState) {
-const supabase = getSupabaseClient();
-if (!supabase) return;
+  if (currentAdminRole !== 'admin') {
+    alert('この操作は管理者（admin）のみ実行できます。');
+    return;
+  }
+  const supabase = getSupabaseClient();
+  const currentUser = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+  if (!supabase || !currentUser || !currentUser.serial_code) return;
 
-const { error } = await supabase
-.from('serial_codes')
-.update({ is_active: nextActiveState })
-.eq('id', codeId);
+  const { error } = await supabase.rpc('admin_toggle_serial_code_status', {
+    p_actor_code: currentUser.serial_code,
+    p_code_id: codeId,
+    p_next_active: Boolean(nextActiveState)
+  });
 
-if (error) {
-alert('ステータス更新エラー: ' + error.message);
-return;
-}
-await loadSerialCodesTable();
+  if (error) {
+    alert('ステータス更新エラー: ' + error.message);
+    return;
+  }
+  await loadSerialCodesTable();
 }
 
 async function editSerialCodeIdentifier(codeId, serialCode, currentIdentifier) {
@@ -2214,29 +2220,21 @@ const supabase = getSupabaseClient();
 
       let error = null;
       try {
-        const { data: existingCode, error: checkErr } = await supabase
-          .from('serial_codes')
-          .select('id')
-          .ilike('code', cleanCode)
-          .maybeSingle();
-
-        if (checkErr) {
-          error = checkErr;
-        } else if (existingCode) {
-          error = { message: `シリアルコード「${cleanCode}」は既に登録されています。` };
-        } else {
-          const res = await supabase.from('serial_codes').insert([{
-            code: cleanCode,
-            school_name: schoolName,
-            class_name: className || null,
-            student_name: studentIdentifier || null,
-            max_uses: 1,
-            used_count: 0,
-            is_active: true
-          }]);
-          error = res.error;
-        }
-      } finally {
+  const currentUser = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+  if (!currentUser || !currentUser.serial_code) {
+    error = { message: 'ログイン情報が確認できません。再ログインしてください。' };
+  } else {
+    const res = await supabase.rpc('admin_create_serial_code', {
+      p_actor_code: currentUser.serial_code,
+      p_code: cleanCode,
+      p_school_name: schoolName,
+      p_class_name: className || null,
+      p_student_name: studentIdentifier || null,
+      p_max_uses: 1
+    });
+    error = res.error;
+  }
+} finally {
         if (submitBtn) {
           submitBtn.disabled = false;
           submitBtn.innerText = 'コードを発行・登録';
