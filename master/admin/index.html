@@ -2082,19 +2082,20 @@ async function loadAdminDashboardSummary() {
     async function loadSerialCodesTable() {
       const tbody = document.getElementById('codes-table-body');
       const supabase = getSupabaseClient();
-      if (!tbody || !supabase) return;
+      const currentUser = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+      if (!tbody || !supabase || !currentUser || !currentUser.serial_code) return;
 
-      const { data, error } = await supabase
-        .from('serial_codes')
-        .select('*')
-        .order('created_at', { ascending: false });
+      const { data: bundle, error } = await supabase.rpc('staff_get_dashboard_bundle', {
+        p_actor_code: currentUser.serial_code
+      });
 
-      if (error) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#e74c3c;">取得エラー: ${escapeHTML(error.message)}</td></tr>`;
+      if (error || !bundle) {
+        const errMsg = (error && error.message) ? error.message : 'データ取得に失敗しました。';
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#e74c3c;">取得エラー: ${escapeHTML(errMsg)}</td></tr>`;
         return;
       }
 
-      cachedCodesList = data || [];
+      cachedCodesList = Array.isArray(bundle.codes) ? bundle.codes : [];
       if (cachedCodesList.length === 0) {
         tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#94a3b8;">登録されたシリアルコードはありません</td></tr>`;
         return;
