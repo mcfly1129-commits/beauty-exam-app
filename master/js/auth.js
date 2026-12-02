@@ -62,11 +62,13 @@ const { data: newUser, error: userErr } = await supabase
 
     userData = newUser;
 
-    // 3. 初回利用時のみ、シリアルコードの利用人数を+1カウントアップ
-    await supabase
-      .from('serial_codes')
-      .update({ used_count: codeData.used_count + 1 })
-      .eq('id', codeData.id);
+    // 3. 初回利用時のみ、シリアルコードの利用人数をRPC経由で+1カウントアップ
+    const { error: rpcErr } = await supabase.rpc('consume_serial_code', {
+      p_code: cleanCode
+    });
+    if (rpcErr) {
+      return { success: false, message: '利用回数の更新に失敗しました: ' + rpcErr.message };
+    }
   }
 
   // 4. ブラウザにログインセッションを保持
