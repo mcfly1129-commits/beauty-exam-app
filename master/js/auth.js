@@ -38,17 +38,21 @@ async function loginWithSerialCode(serialCode) {
       return { success: false, message: 'このシリアルコードは利用人数上限に達しています。' };
     }
 
-    // ユーザー登録（新規：コード自体を識別子として登録）
-    const { data: newUser, error: userErr } = await supabase
-      .from('users')
-      .insert([
-        {
-          serial_code: cleanCode,
-          student_name: `受講者 (${cleanCode})`, // 個人情報を持たせずコードを識別名代わりにする
-          school_name: codeData.school_name,
-          role: 'student'
-        }
-      ])
+    const initialIdent = (codeData.student_name && String(codeData.student_name).trim())
+  ? String(codeData.student_name).trim()
+  : `受講者 (${cleanCode})`;
+
+// ユーザー登録（コード管理側の識別情報があれば引き継ぐ）
+const { data: newUser, error: userErr } = await supabase
+  .from('users')
+  .insert([
+    {
+      serial_code: cleanCode,
+      student_name: initialIdent,
+      school_name: codeData.school_name,
+      role: 'student'
+    }
+  ])
       .select()
       .single();
 
