@@ -2163,33 +2163,34 @@ async function toggleSerialCodeStatus(codeId, nextActiveState) {
 }
 
 async function editSerialCodeIdentifier(codeId, serialCode, currentIdentifier) {
-const supabase = getSupabaseClient();
-if (!supabase || !codeId) return;
-const nextVal = window.prompt('識別情報（出席番号・会議での注目メモなど）を入力してください：', currentIdentifier || '');
-if (nextVal === null) return;
-const trimmed = nextVal.trim();
+  if (currentAdminRole !== 'teacher' && currentAdminRole !== 'admin') {
+    alert('この操作は教員または管理者のみ実行できます。');
+    return;
+  }
+  const supabase = getSupabaseClient();
+  const currentUser = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+  if (!supabase || !codeId || !currentUser || !currentUser.serial_code) return;
 
-const { error: codeErr } = await supabase
-.from('serial_codes')
-.update({ student_name: trimmed || null })
-.eq('id', codeId);
+  const nextVal = window.prompt('識別情報（出席番号・会議での注目メモなど）を入力してください：', currentIdentifier || '');
+  if (nextVal === null) return;
+  const trimmed = nextVal.trim();
 
-if (codeErr) {
-alert('識別情報の更新に失敗しました: ' + codeErr.message);
-return;
-}
+  const { error } = await supabase.rpc('staff_update_serial_code_identifier', {
+    p_actor_code: currentUser.serial_code,
+    p_code_id: codeId,
+    p_serial_code: serialCode || null,
+    p_student_name: trimmed || null
+  });
 
-if (serialCode) {
-await supabase
-.from('users')
-.update({ student_name: trimmed || null })
-.eq('serial_code', serialCode);
-}
+  if (error) {
+    alert('識別情報の更新に失敗しました: ' + error.message);
+    return;
+  }
 
-await loadSerialCodesTable();
-if (typeof loadAdminDashboardSummary === 'function') {
-await loadAdminDashboardSummary();
-}
+  await loadSerialCodesTable();
+  if (typeof loadAdminDashboardSummary === 'function') {
+    await loadAdminDashboardSummary();
+  }
 }
 
 async function handleCreateCode(e) {
@@ -2256,23 +2257,33 @@ const supabase = getSupabaseClient();
     }
 
     async function editStudentIdentifier(userId, currentIdentifier) {
-      const supabase = getSupabaseClient();
-      if (!supabase || !userId) return;
-      const nextVal = window.prompt('識別情報（出席番号・会議での注目メモなど）を入力してください：', currentIdentifier || '');
-      if (nextVal === null) return;
-      const trimmed = nextVal.trim();
-      const { error } = await supabase
-        .from('users')
-        .update({ student_name: trimmed || null })
-        .eq('id', userId);
-      if (error) {
-        alert('識別情報の更新エラー: ' + error.message);
-        return;
-      }
-      await loadAdminDashboardSummary();
-      if (currentAdminTab === '2choice') render2ChoiceDashboard();
-      if (currentAdminTab === '4choice') renderAll4ChoiceAnalysis();
-    }
+  if (currentAdminRole !== 'teacher' && currentAdminRole !== 'admin') {
+    alert('この操作は教員または管理者のみ実行できます。');
+    return;
+  }
+  const supabase = getSupabaseClient();
+  const currentUser = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+  if (!supabase || !userId || !currentUser || !currentUser.serial_code) return;
+
+  const nextVal = window.prompt('識別情報（出席番号・会議での注目メモなど）を入力してください：', currentIdentifier || '');
+  if (nextVal === null) return;
+  const trimmed = nextVal.trim();
+
+  const { error } = await supabase.rpc('staff_update_student_identifier', {
+    p_actor_code: currentUser.serial_code,
+    p_user_id: userId,
+    p_student_name: trimmed || null
+  });
+
+  if (error) {
+    alert('識別情報の更新エラー: ' + error.message);
+    return;
+  }
+
+  await loadAdminDashboardSummary();
+  if (currentAdminTab === '2choice') render2ChoiceDashboard();
+  if (currentAdminTab === '4choice') renderAll4ChoiceAnalysis();
+}
 
 function getSelfGrowthRank(val, type) {
   const num = parseInt(val || 0, 10);
