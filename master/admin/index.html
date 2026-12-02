@@ -1811,22 +1811,21 @@ function parseLogDetails(rawDetails) {
 
 async function loadAdminDashboardSummary() {
   const supabase = getSupabaseClient();
-  if (!supabase) return;
+  const currentUser = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+  if (!supabase || !currentUser || !currentUser.serial_code) return;
 
   try {
-const [usersRes, logsRes, codesRes] = await Promise.all([
-      supabase.from('users').select('id, student_name, school_name, class_name, serial_code, role, created_at').limit(2000),
-      supabase.from('exam_logs').select('id, user_id, serial_code, mode, subject_id, score, total_questions, correct_count, details, created_at').order('created_at', { ascending: true }).limit(10000),
-      supabase.from('serial_codes').select('id, code, school_name, class_name, student_name, max_uses, used_count, is_active').order('created_at', { ascending: false })
-    ]);
+    const { data: bundle, error: rpcErr } = await supabase.rpc('staff_get_dashboard_bundle', {
+      p_actor_code: currentUser.serial_code
+    });
 
-    if (usersRes.error) throw new Error('users取得エラー: ' + usersRes.error.message);
-    if (logsRes.error) throw new Error('exam_logs取得エラー: ' + logsRes.error.message);
-    if (codesRes.error) throw new Error('serial_codes取得エラー: ' + codesRes.error.message);
+    if (rpcErr || !bundle) {
+      throw new Error('管理データ取得エラー: ' + (rpcErr && rpcErr.message ? rpcErr.message : '不明なエラー'));
+    }
 
-    cachedUsersList = usersRes.data || [];
-    cachedExamLogs = logsRes.data || [];
-    cachedCodesList = codesRes.data || [];
+    cachedUsersList = Array.isArray(bundle.users) ? bundle.users : [];
+    cachedExamLogs = Array.isArray(bundle.logs) ? bundle.logs : [];
+    cachedCodesList = Array.isArray(bundle.codes) ? bundle.codes : [];
 
     if (cachedExamLogs.length >= 10000) {
       console.warn('[AdminSummary] exam_logs が取得上限(10000件)に達しました。集計対象が一部制限されている可能性があります。');
