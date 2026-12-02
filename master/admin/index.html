@@ -1722,37 +1722,23 @@ await refreshAllAdminData();
       throw new Error('データベース接続の初期化に失敗しました。ページを再読み込みしてください。');
     }
 
-    const { data: codeData, error: codeErr } = await supabase
-          .from('serial_codes')
-          .select('*')
-          .eq('code', cleanCode)
-          .single();
+    const { data: rpcData, error: rpcErr } = await supabase.rpc('login_staff_serial_code', {
+  p_code: cleanCode
+});
 
-        if (codeErr || !codeData || !codeData.is_active) {
-          throw new Error('無効なシリアルコード、または停止中のコードです。');
-        }
-        if (codeData.expires_at && new Date(codeData.expires_at) < new Date()) {
-          throw new Error('シリアルコードの有効期限が切れています。');
-        }
+if (rpcErr || !Array.isArray(rpcData) || rpcData.length === 0) {
+  throw new Error((rpcErr && rpcErr.message) || '認証エラーが発生しました。');
+}
 
-        const { data: userData, error: userErr } = await supabase
-          .from('users')
-          .select('*')
-          .eq('serial_code', cleanCode)
-          .in('role', ['teacher', 'admin'])
-          .maybeSingle();
+const userData = rpcData[0];
 
-        if (userErr || !userData) {
-          throw new Error('教員・管理者権限が付与されていないシリアルコードです。');
-        }
-
-        const sessionUser = {
-          id: userData.id,
-          serial_code: cleanCode,
-          student_name: userData.student_name,
-          school_name: userData.school_name || codeData.school_name,
-          role: userData.role
-        };
+const sessionUser = {
+  id: userData.id,
+  serial_code: userData.serial_code || cleanCode,
+  student_name: userData.student_name,
+  school_name: userData.school_name,
+  role: userData.role
+};
         const userStorageKey = typeof STORAGE_KEY_USER !== 'undefined' ? STORAGE_KEY_USER : 'beauty_app_current_user';
         localStorage.setItem(userStorageKey, JSON.stringify(sessionUser));
 
