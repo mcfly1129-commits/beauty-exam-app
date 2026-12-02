@@ -2173,27 +2173,16 @@ async function editSerialCodeIdentifier(codeId, serialCode, currentIdentifier) {
 
   const nextVal = window.prompt('識別情報（出席番号・会議での注目メモなど）を入力してください：', currentIdentifier || '');
   if (nextVal === null) return;
-  const trimmed = nextVal.trim();
-  const nextIdent = trimmed || null;
 
-  const { data: updatedUser, error: userErr } = await supabase
-    .from('users')
-    .update({ student_name: nextIdent })
-    .eq('serial_code', String(serialCode || '').trim().toUpperCase())
-    .select('id');
+  const { error } = await supabase.rpc('staff_update_student_identifier', {
+    p_actor_code: currentUser.serial_code,
+    p_user_id: null,
+    p_code_id: codeId,
+    p_next_identifier: nextVal.trim() || null
+  });
 
-  if (userErr) {
-    alert('受講生側データの更新に失敗しました: ' + userErr.message);
-    return;
-  }
-
-  const { error: codeErr } = await supabase
-    .from('serial_codes')
-    .update({ student_name: nextIdent })
-    .eq('id', codeId);
-
-  if (codeErr) {
-    alert('コード管理側データの更新に失敗しました: ' + codeErr.message);
+  if (error) {
+    alert('識別情報の更新エラー: ' + error.message);
     return;
   }
 
@@ -2222,32 +2211,17 @@ async function editStudentIdentifier(userId, currentIdentifier) {
 
   const nextVal = window.prompt('識別情報（出席番号・会議での注目メモなど）を入力してください：', currentIdentifier || '');
   if (nextVal === null) return;
-  const trimmed = nextVal.trim();
-  const nextIdent = trimmed || null;
 
-  const { data: updatedUser, error } = await supabase
-    .from('users')
-    .update({ student_name: nextIdent })
-    .eq('id', userId)
-    .select('serial_code')
-    .maybeSingle();
+  const { error } = await supabase.rpc('staff_update_student_identifier', {
+    p_actor_code: currentUser.serial_code,
+    p_user_id: userId,
+    p_code_id: null,
+    p_next_identifier: nextVal.trim() || null
+  });
 
   if (error) {
     alert('識別情報の更新エラー: ' + error.message);
     return;
-  }
-
-  if (updatedUser && updatedUser.serial_code) {
-    const cleanCode = String(updatedUser.serial_code).trim().toUpperCase();
-    const { error: codeErr } = await supabase
-      .from('serial_codes')
-      .update({ student_name: nextIdent })
-      .eq('code', cleanCode);
-
-    if (codeErr) {
-      alert('コード管理側データの連動更新に失敗しました: ' + codeErr.message);
-      return;
-    }
   }
 
   await loadSerialCodesTable();
