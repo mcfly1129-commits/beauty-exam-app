@@ -33,17 +33,33 @@ async function saveExamLog(logData) {
   return true;
 }
 
-// Supabaseへの単一ログ送信
+// Supabase RPC 経由での単一ログ送信
 async function sendLogToSupabase(payload) {
-  const supabase = getSupabaseClient();
-  if (!supabase) return false;
+const supabase = getSupabaseClient();
+if (!supabase) return false;
 
-  const { error } = await supabase.from('exam_logs').insert([payload]);
-  if (error) {
-    console.error('[SyncQueue] 送信エラー:', error.message);
-    return false;
-  }
-  return true;
+const actorCode = payload.serial_code || (typeof getCurrentUser === 'function' ? getCurrentUser()?.serial_code : null);
+if (!actorCode) {
+console.error('[SyncQueue] 送信エラー: 実行者のシリアルコードが特定できません。');
+return false;
+}
+
+const { error } = await supabase.rpc('insert_exam_log_rpc', {
+p_actor_code: actorCode,
+p_mode: payload.mode,
+p_subject_id: payload.subject_id,
+p_score: payload.score,
+p_total_questions: payload.total_questions,
+p_correct_count: payload.correct_count,
+p_details: payload.details || {},
+p_created_at: payload.created_at || new Date().toISOString()
+});
+
+if (error) {
+console.error('[SyncQueue] 送信エラー:', error.message);
+return false;
+}
+return true;
 }
 
 function enqueueLog(payload) {
