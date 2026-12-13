@@ -383,6 +383,84 @@ h1 {
   }
 }
 
+/* 🤝 皆が苦手な問題：CSVボタン＆比較基準回のスマホ最適化 */
+.together-header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.together-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.together-description {
+  font-size: 0.75rem;
+  color: #7f8c8d;
+  line-height: 1.45;
+  margin-top: 8px;
+}
+
+.together-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.together-round-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.together-csv-btn {
+  background: #27ae60;
+  color: #fff;
+  white-space: nowrap;
+  padding: 8px 12px;
+  font-size: 0.78rem;
+  font-weight: bold;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  min-height: 36px;
+  box-sizing: border-box;
+}
+
+@media (max-width: 768px) {
+  .together-controls {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .together-round-wrap {
+    flex: none;
+    width: 100%;
+  }
+
+  .together-round-wrap .select-box {
+    flex: 1;
+    width: auto !important;
+    max-width: none !important;
+  }
+
+  .together-csv-btn {
+    width: 100%;
+    text-align: center;
+  }
+}
+
 /* 💡 【追加】ワースト5問題用の横スクロールコンテナ */
 .worst-scroll-container {
   overflow-x: auto;
@@ -631,29 +709,26 @@ h1 {
 
 <!-- VIEW 3: 🤝 皆が苦手な問題（科目別）コンテナ【統計分析タブ仕様に統一】 -->
     <div id="view-together-container" style="display:none;">
-      <div class="control-card" style="background:#f0f7ff; border-color:#74b9ff; margin-bottom:10px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-          
-          <!-- 左側：タイトル ＆ 総計バッジ -->
-          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <div class="control-card" style="background:#f0f7ff; border-color:#74b9ff; margin-bottom:10px; box-sizing:border-box;">
+        <div class="together-header-top">
+          <div class="together-title-group">
             <h3 style="font-size:0.9rem; color:#2980b9; margin:0;">🤝 皆が苦手な問題</h3>
             <span id="together-total-count-badge" style="font-size:0.72rem; background:#2980b9; color:white; padding:3px 10px; border-radius:10px; font-weight:bold; display:inline-block; white-space:nowrap;">総計 0問 該当</span>
           </div>
+        </div>
 
-          <!-- 中央〜右側：説明文（必要に応じて配置）および 一番右端の比較基準回セレクトボックス -->
-          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-left:auto;">
-            <div style="font-size:0.75rem; color:#7f8c8d; line-height:1.4; text-align:left;">
-              集団正解率が60%未満となっている<br>「皆が苦手な問題」を科目別に集計し、<br>担当教員が重点的に指導すべき問題を可視化します。
-            </div>
-<div style="display:flex; align-items:center; gap:6px;">
-<label style="font-size:0.75rem; font-weight:bold; color:#2c3e50; white-space:nowrap;">比較基準回:</label>
-<select id="together-round-select" class="select-box" style="width:170px; max-width:100%;">
-<option value="">全回集計（各回個別に抽出）</option>
-</select>
-<button type="button" id="btn-export-together-csv" style="background:#27ae60; color:#fff; white-space:nowrap; padding:7px 12px; font-size:0.75rem; font-weight:bold; border:none; border-radius:6px; cursor:pointer;">📥 CSV出力</button>
-</div>
+        <div class="together-description">
+          集団正解率が60%未満となっている「皆が苦手な問題」を科目別に集計し、担当教員が重点的に指導すべき問題を可視化します。
+        </div>
+
+        <div class="together-controls">
+          <div class="together-round-wrap">
+            <label for="together-round-select" style="font-size:0.75rem; font-weight:bold; color:#2c3e50; white-space:nowrap;">比較基準回:</label>
+            <select id="together-round-select" class="select-box" style="width:170px; max-width:100%;">
+              <option value="">全回集計（各回個別に抽出）</option>
+            </select>
           </div>
-
+          <button type="button" id="btn-export-together-csv" class="together-csv-btn">📥 CSV出力</button>
         </div>
       </div>
 
@@ -666,14 +741,17 @@ h1 {
 <!-- VIEW 4: 📊 統計・分布分析コンテナ【新規追加】 -->
     <div id="view-statistics-container" style="display:none;">
       <div class="control-card" style="background:#fef9e7; border-color:#f39c12; margin-bottom:10px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
-          <h3 style="font-size:0.9rem; color:#d35400; margin:0;">📊 統計分析</h3>
-                  <p style="font-size:0.75rem; color:#7f8c8d; margin:0;">
-          科目別および全科目の「平均点」「中央値」「歪度」を<br>確認でき、絞り込み対象者の中央値と<br>比較基準回データの中央値も<br>レーダーチャートで比較確認できます。<br>※「負の歪度（歪度＜0、平均点＜中央値）」を<br>統計学的な目標としたい
-        </p>
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+          <div style="flex:1; min-width:220px;">
+            <h3 style="font-size:0.9rem; color:#d35400; margin:0 0 6px 0;">📊 統計分析</h3>
+            <p style="font-size:0.75rem; color:#7f8c8d; margin:0; line-height:1.45;">
+              科目別および全科目の「平均点」「中央値」「歪度」を確認でき、絞り込み対象者の中央値と比較基準回データ【全校】の中央値をレーダーチャートで比較確認できます。<br>
+              ※「負の歪度（歪度＜0、平均点＜中央値）」を統計学的な目標としたい
+            </p>
+          </div>
           <!-- 💡 追加：上部に配置する比較基準回のセレクトボックス -->
           <div style="display:flex; align-items:center; gap:6px;">
-            <label style="font-size:0.75rem; font-weight:bold; color:#2c3e50; white-space:nowrap;">比較基準回:</label>
+            <label for="statistics-round-select-top" style="font-size:0.75rem; font-weight:bold; color:#2c3e50; white-space:nowrap;">比較基準回:</label>
             <select id="statistics-round-select-top" class="select-box" style="width:150px; max-width:100%;">
               <option value="">全回集計</option>
             </select>
@@ -1667,7 +1745,6 @@ function renderStudentTable() {
   const selectedSchool = document.getElementById("filter-school").value;
   const selectedClass = document.getElementById("filter-class").value;
   const selectedStatus = document.getElementById("filter-status").value;
-  const selectedRound = document.getElementById("filter-round").value;
   const searchKey = document.getElementById("input-search-student").value.trim().toLowerCase();
   const sortKey = document.getElementById("sort-key").value;
 
