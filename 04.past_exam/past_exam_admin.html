@@ -11,7 +11,6 @@
 <meta http-equiv="Expires" content="0">
 
 <!-- 🔒 セキュリティヘッダ（クリックジャッキング ＆ XSS防御用 CSP） -->
-<meta http-equiv="X-Frame-Options" content="DENY">
 <meta http-equiv="X-XSS-Protection" content="1; mode=block">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net; frame-ancestors 'none'; object-src 'none';">
 
@@ -646,12 +645,13 @@ h1 {
             <div style="font-size:0.75rem; color:#7f8c8d; line-height:1.4; text-align:left;">
               集団正解率が60%未満となっている<br>「皆が苦手な問題」を科目別に集計し、<br>担当教員が重点的に指導すべき問題を可視化します。
             </div>
-            <div style="display:flex; align-items:center; gap:6px;">
-              <label style="font-size:0.75rem; font-weight:bold; color:#2c3e50; white-space:nowrap;">比較基準回:</label>
-              <select id="together-round-select" class="select-box" style="width:170px; max-width:100%;">
-                <option value="">全回集計（各回個別に抽出）</option>
-              </select>
-            </div>
+<div style="display:flex; align-items:center; gap:6px;">
+<label style="font-size:0.75rem; font-weight:bold; color:#2c3e50; white-space:nowrap;">比較基準回:</label>
+<select id="together-round-select" class="select-box" style="width:170px; max-width:100%;">
+<option value="">全回集計（各回個別に抽出）</option>
+</select>
+<button type="button" id="btn-export-together-csv" style="background:#27ae60; color:#fff; white-space:nowrap; padding:7px 12px; font-size:0.75rem; font-weight:bold; border:none; border-radius:6px; cursor:pointer;">📥 CSV出力</button>
+</div>
           </div>
 
         </div>
@@ -941,7 +941,6 @@ function getAlertBadge(student) {
   }
   
   if (code === "alert-yellow") {
-    // 💡 修正：日数起因か正答率起因かを判定してバッジに理由を添える
     let reasonText = `${diffDays}日経過`;
     if (student.submittedRoundsCount > 0) {
       const stats = calculateTotalStats(student);
@@ -949,7 +948,7 @@ function getAlertBadge(student) {
         reasonText = `正答率${stats.overallAccuracy}%`;
       }
     }
-    return `<span class="badge-alert alert-yellow">🟡 注意 (正答率低)</span>`;
+    return `<span class="badge-alert alert-yellow">🟡 注意 (${escapeHTML(reasonText)})</span>`;
   }
   
   return '<span class="badge-alert alert-green">🟢 順調</span>';
@@ -1034,7 +1033,7 @@ function setupEventListeners() {
 document.getElementById("btn-logout").addEventListener("click", () => {
   if (confirm("ログアウトしますか？")) {
     // 🔒 認証情報・セッション情報の完全破棄（IPA基準：共有端末での残存防止）
-    sessionStorage.removeItem('teacher_serial_code');
+    sessionStorage.removeItem('beauty_past_exam_teacher_code');
     sessionStorage.clear();
 
     // 🔒 メモリ内に保持されている教員データ・学生名簿の明示的クリア
@@ -1051,35 +1050,32 @@ document.getElementById("btn-logout").addEventListener("click", () => {
 
   document.getElementById("btn-recalc").addEventListener("click", recalculateData);
 
-// フィルター変更時などに実行される処理
-const resetPageAndRender = () => { 
-    currentPage = 1; 
-    renderStudentTable(); 
-    renderSummaryBadges(); 
-    
-    // 💡 統合分析画面が表示中なら、フィルター変更時に両方とも自動再集計
-    const analysisContainer = document.getElementById("view-analysis-container");
-    if (analysisContainer && analysisContainer.style.display !== "none") {
-      renderItemAnalysis();
-      renderSubjectAnalysis();
-    }
+// フィルター変更時などに表示中のタブを最新状態へ再描画する共通関数
+function resetPageAndRender() {
+  currentPage = 1;
+  renderStudentTable();
+  renderSummaryBadges();
 
-    // 💡 【追加】統計・分布分析タブが表示中であれば、フィルター変更時に自動再集計
-    const statsContainer = document.getElementById("view-statistics-container");
-    if (statsContainer && statsContainer.style.display !== "none") {
-      if (typeof renderStatisticsView === "function") {
-        renderStatisticsView();
-      }
-    }
+  const analysisContainer = document.getElementById("view-analysis-container");
+  if (analysisContainer && analysisContainer.style.display !== "none") {
+    renderItemAnalysis();
+    renderSubjectAnalysis();
+  }
 
-    // 💡 【追加】「皆が苦手な問題」タブが表示中であれば、フィルター変更時に即時再集計する
-    const togetherContainer = document.getElementById("view-together-container");
-    if (togetherContainer && togetherContainer.style.display !== "none") {
-      if (typeof renderTogetherProblemsView === "function") {
-        renderTogetherProblemsView();
-      }
+  const statsContainer = document.getElementById("view-statistics-container");
+  if (statsContainer && statsContainer.style.display !== "none") {
+    if (typeof renderStatisticsView === "function") {
+      renderStatisticsView();
     }
-  };
+  }
+
+  const togetherContainer = document.getElementById("view-together-container");
+  if (togetherContainer && togetherContainer.style.display !== "none") {
+    if (typeof renderTogetherProblemsView === "function") {
+      renderTogetherProblemsView();
+    }
+  }
+}
   document.getElementById("filter-school").addEventListener("change", resetPageAndRender);
   document.getElementById("filter-class").addEventListener("change", resetPageAndRender);
   document.getElementById("filter-status").addEventListener("change", resetPageAndRender);
@@ -1224,7 +1220,12 @@ if (subjectRoundSelectEl) {
 
 const togetherRoundSelectEl = document.getElementById("together-round-select");
 if (togetherRoundSelectEl) {
-  togetherRoundSelectEl.addEventListener("change", (e) => syncAllRoundSelectors(e.target.value));
+togetherRoundSelectEl.addEventListener("change", (e) => syncAllRoundSelectors(e.target.value));
+}
+
+const exportTogetherCsvBtn = document.getElementById("btn-export-together-csv");
+if (exportTogetherCsvBtn) {
+exportTogetherCsvBtn.addEventListener("click", handleExportTogetherCsv);
 }
 
 const statsTopSelectEl = document.getElementById("statistics-round-select-top");
@@ -1296,19 +1297,6 @@ function scrollToTableTop() {
   const tableEl = document.getElementById("view-students-container");
   if (tableEl) {
     tableEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-}
-
-// 💡 修正案：resetPageAndRender を共通の関数として外側に定義する
-function resetPageAndRender() { 
-  currentPage = 1; 
-  renderStudentTable(); 
-  renderSummaryBadges(); 
-  
-  const analysisContainer = document.getElementById("view-analysis-container");
-  if (analysisContainer && analysisContainer.style.display !== "none") {
-    renderItemAnalysis();
-    renderSubjectAnalysis();
   }
 }
 
@@ -1419,7 +1407,7 @@ function verifyTeacherAuth(code, isAuto) {
   .then(data => {
     if (data.isAuthorized) {
       currentTeacherCode = code;
-      sessionStorage.setItem('teacher_serial_code', code);
+      sessionStorage.setItem('beauty_past_exam_teacher_code', code);
 
       document.getElementById("auth-section").style.display = "none";
       document.getElementById("main-content").style.display = "block";
@@ -1429,7 +1417,7 @@ function verifyTeacherAuth(code, isAuto) {
     } else {
       // 🔒 認可失敗時：残存トークンを完全破棄し、画面を非表示維持（フェイルセーフ）
       currentTeacherCode = "";
-      sessionStorage.removeItem('teacher_serial_code');
+      sessionStorage.removeItem('beauty_past_exam_teacher_code');
       sessionStorage.clear();
       document.getElementById("main-content").style.display = "none";
       document.getElementById("auth-section").style.display = "block";
@@ -1487,7 +1475,7 @@ function loadTeacherDashboard() {
     } else {
       // 🔒 サーバー側で認可エラーとなった場合の安全なセッション消去と初期化
       alert("データ読み込みエラー: " + (data.message || "エラーが発生しました。"));
-      sessionStorage.removeItem('teacher_serial_code');
+      sessionStorage.removeItem('beauty_past_exam_teacher_code');
       sessionStorage.clear();
       currentTeacherCode = "";
       location.reload();
@@ -2259,12 +2247,216 @@ tableRowsHtml.push(`
 // ==========================================
 // 8. 🤝 皆が苦手な問題（科目別・回別個別抽出対応版）
 // ==========================================
+const TOGETHER_SUBJECT_DEFS = [
+  { id: 1, name: "1. 関係法規・制度", start: 1, end: 7 },
+  { id: 2, name: "2. 運営管理", start: 8, end: 10 },
+  { id: 3, name: "3. 公衆・環境", start: 11, end: 15 },
+  { id: 4, name: "4. 感染症", start: 16, end: 20 },
+  { id: 5, name: "5. 衛生管理技術", start: 21, end: 25 },
+  { id: 6, name: "6. 人体の構造及び機能", start: 26, end: 30 },
+  { id: 7, name: "7. 皮膚科学", start: 31, end: 35 },
+  { id: 8, name: "8. 香粧品化学", start: 36, end: 40 },
+  { id: 9, name: "9. 文化論", start: 41, end: 43 },
+  { id: 10, name: "10. 美容技術理論", start: 44, end: 55 }
+];
+
+// 現在のフィルター・比較基準回を反映した「集団正解率60%未満」の抽出データを返す
+function getTogetherProblemsExportData() {
+  if (!teacherDataStore || !Array.isArray(teacherDataStore.students)) {
+    return { rows: [], hasStudentData: false, rounds: [] };
+  }
+
+  const selectedRound = document.getElementById("together-round-select")?.value || "";
+  const selectedSchool = document.getElementById("filter-school")?.value || "";
+  const selectedClass = document.getElementById("filter-class")?.value || "";
+  const selectedStatus = document.getElementById("filter-status")?.value || "";
+  const selectedRoundFilter = document.getElementById("filter-round")?.value || "";
+  const searchKey = (document.getElementById("input-search-student")?.value || "").trim().toLowerCase();
+
+  const filteredStudents = teacherDataStore.students.filter(s => {
+    if (!s.serialCode || String(s.serialCode).trim() === "") return false;
+    if (selectedSchool && s.schoolName !== selectedSchool) return false;
+    if (selectedClass && s.className !== selectedClass) return false;
+    if (selectedRoundFilter && (!s.examRecords || !s.examRecords[selectedRoundFilter])) return false;
+
+    if (selectedStatus) {
+      const statusCode = getAlertStatusCode(s);
+      if (selectedStatus !== statusCode) return false;
+    }
+
+    if (searchKey) {
+      const codeMatch = String(s.serialCode || "").toLowerCase().includes(searchKey);
+      const numMatch = String(s.studentNumber || "").toLowerCase().includes(searchKey);
+      if (!codeMatch && !numMatch) return false;
+    }
+    return true;
+  });
+
+  const allRoundsSet = new Set();
+  filteredStudents.forEach(s => {
+    if (s.examRecords) {
+      Object.keys(s.examRecords).forEach(r => allRoundsSet.add(String(r)));
+    }
+  });
+
+  const targetRounds = selectedRound !== ""
+    ? [String(selectedRound)]
+    : Array.from(allRoundsSet).sort((a, b) => Number(b) - Number(a));
+
+  const rows = [];
+
+  targetRounds.forEach(r => {
+    let submitsForRound = 0;
+    const correctCounts = new Array(56).fill(0);
+    const totalSubmitsPerQ = new Array(56).fill(0);
+
+    filteredStudents.forEach(s => {
+      if (!s.examRecords || !s.examRecords[r]) return;
+      submitsForRound++;
+      const wrongList = parseWrongQuestions(s.examRecords[r].wrongQuestions);
+
+      for (let q = 1; q <= 55; q++) {
+        totalSubmitsPerQ[q]++;
+        if (!wrongList.includes(q)) {
+          correctCounts[q]++;
+        }
+      }
+    });
+
+    if (submitsForRound === 0) return;
+
+    TOGETHER_SUBJECT_DEFS.forEach(subj => {
+      for (let q = subj.start; q <= subj.end; q++) {
+        const subs = totalSubmitsPerQ[q] > 0 ? totalSubmitsPerQ[q] : 1;
+        const rate = Math.round((correctCounts[q] / subs) * 1000) / 10;
+        if (rate < 60.0) {
+          rows.push({
+            subjectId: subj.id,
+            subjectName: subj.name,
+            round: r,
+            questionNum: q,
+            correctRate: rate,
+            sampleCount: submitsForRound
+          });
+        }
+      }
+    });
+  });
+
+return {
+    rows: rows,
+    hasStudentData: true,
+    rounds: targetRounds
+  };
+}
+
+// CSVセルのエスケープ処理（カンマ・ダブルクォーテーション・改行に対応、先頭の式インジェクション文字も無害化）
+function escapeCsvCell(value) {
+  let str = value === null || value === undefined ? "" : String(value);
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = "'" + str;
+  }
+  if (/[",\r\n]/.test(str)) {
+    return '"' + str.replace(/"/g, '""') + '"';
+  }
+  return str;
+}
+
+// 抽出データからBOM付きUTF-8のCSV文字列を生成
+function buildTogetherProblemsCsvContent(exportData) {
+  const headers = [
+    "科目ID",
+    "科目名",
+    "過去問回",
+    "問題番号",
+    "集団正解率(%)",
+    "集計提出数"
+  ];
+
+  const lines = [headers.map(escapeCsvCell).join(",")];
+
+  (exportData.rows || []).forEach(row => {
+    const csvRow = [
+      row.subjectId,
+      row.subjectName,
+      row.round !== undefined && row.round !== "" ? `第${row.round}回` : "",
+      row.questionNum !== undefined && row.questionNum !== "" ? `問${row.questionNum}` : "",
+      row.correctRate,
+      row.sampleCount
+    ];
+    lines.push(csvRow.map(escapeCsvCell).join(","));
+  });
+
+  // Excelで文字化けしないよう UTF-8 BOM (\uFEFF) を先頭に付与
+  return "\uFEFF" + lines.join("\r\n");
+}
+
+// ファイル名生成（現在の比較基準回・学校/クラス絞り込みを反映）
+function buildTogetherCsvFilename() {
+  const selectedRound = document.getElementById("together-round-select")?.value || "";
+  const selectedSchool = (document.getElementById("filter-school")?.value || "").trim();
+  const selectedClass = (document.getElementById("filter-class")?.value || "").trim();
+
+  const parts = ["苦手問題_60パーセント未満"];
+  if (selectedSchool) parts.push(selectedSchool);
+  if (selectedClass) parts.push(selectedClass);
+  parts.push(selectedRound ? `第${selectedRound}回` : "全回個別");
+
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  parts.push(`${y}${m}${d}`);
+
+  return parts.join("_").replace(/[\\/:*?"<>|]/g, "_") + ".csv";
+}
+
+// Blob生成とダウンロード実行
+function downloadCsvFile(csvContent, filename) {
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.style.display = "none";
+
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 1000);
+}
+
+// 「皆が苦手な問題」CSV出力ボタンのクリックハンドラ
+function handleExportTogetherCsv() {
+  if (typeof getTogetherProblemsExportData !== "function") {
+    alert("抽出データ取得関数が見つかりません。");
+    return;
+  }
+
+  const exportData = getTogetherProblemsExportData();
+  if (!exportData || exportData.hasStudentData === false) {
+    alert("出力対象の学生データが読み込まれていません。");
+    return;
+  }
+
+  if (!Array.isArray(exportData.rows) || exportData.rows.length === 0) {
+    alert("現在の条件に該当する「正解率60%未満」の問題はありません。");
+    return;
+  }
+
+  const csvContent = buildTogetherProblemsCsvContent(exportData);
+  const filename = buildTogetherCsvFilename();
+  downloadCsvFile(csvContent, filename);
+}
+
 function renderTogetherProblemsView() {
   const container = document.getElementById("together-subjects-list");
   if (!container) return;
   container.innerHTML = "";
 
-  // 💡 追加：総該当数を表示するバッジ要素の取得
   const totalCountBadge = document.getElementById("together-total-count-badge");
   if (totalCountBadge) totalCountBadge.innerText = "";
 
@@ -2274,7 +2466,6 @@ function renderTogetherProblemsView() {
   }
 
   const selectedRound = document.getElementById("together-round-select")?.value || "";
-
   const selectedSchool = document.getElementById("filter-school").value;
   const selectedClass = document.getElementById("filter-class").value;
   const selectedStatus = document.getElementById("filter-status").value;
@@ -2283,36 +2474,24 @@ function renderTogetherProblemsView() {
 
   let filteredStudents = teacherDataStore.students.filter(s => {
     if (!s.serialCode || s.serialCode.trim() === "") return false;
-
     if (selectedSchool && s.schoolName !== selectedSchool) return false;
     if (selectedClass && s.className !== selectedClass) return false;
     if (selectedRoundFilter && !s.examRecords[selectedRoundFilter]) return false;
-    
+
     if (selectedStatus) {
       const statusCode = getAlertStatusCode(s);
       if (selectedStatus !== statusCode) return false;
     }
 
     if (searchKey) {
-      const codeMatch = String(s.serialCode || '').toLowerCase().includes(searchKey);
-      const numMatch = String(s.studentNumber || '').toLowerCase().includes(searchKey);
+      const codeMatch = String(s.serialCode || "").toLowerCase().includes(searchKey);
+      const numMatch = String(s.studentNumber || "").toLowerCase().includes(searchKey);
       if (!codeMatch && !numMatch) return false;
     }
     return true;
   });
 
-  const SUBJECT_DEFS = [
-    { id: 1, name: "1. 関係法規・制度", start: 1, end: 7 },
-    { id: 2, name: "2. 運営管理", start: 8, end: 10 },
-    { id: 3, name: "3. 公衆・環境", start: 11, end: 15 },
-    { id: 4, name: "4. 感染症", start: 16, end: 20 },
-    { id: 5, name: "5. 衛生管理技術", start: 21, end: 25 },
-    { id: 6, name: "6. 人体の構造及び機能", start: 26, end: 30 },
-    { id: 7, name: "7. 皮膚科学", start: 31, end: 35 },
-    { id: 8, name: "8. 香粧品化学", start: 36, end: 40 },
-    { id: 9, name: "9. 文化論", start: 41, end: 43 },
-    { id: 10, name: "10. 美容技術理論", start: 44, end: 55 }
-  ];
+  const SUBJECT_DEFS = TOGETHER_SUBJECT_DEFS;
 
   let htmlOutput = "";
   let grandTotalCount = 0; // 💡 総合計カウント用変数
