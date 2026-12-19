@@ -463,6 +463,29 @@ h1 {
   box-sizing: border-box;
 }
 
+.detail-review-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.detail-review-csv-btn {
+  background: #c0392b;
+  color: #fff;
+  white-space: nowrap;
+  padding: 5px 10px;
+  font-size: 0.72rem;
+  font-weight: bold;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  min-height: 30px;
+  box-sizing: border-box;
+}
+
 @media (max-width: 768px) {
   .together-controls {
     flex-direction: column;
@@ -866,8 +889,11 @@ h1 {
     </div>
 
     <!-- 下部：重要復習問題の一覧（バッジ化して見やすく表示） -->
-    <div style="font-size:0.82rem; font-weight:bold; margin-top:12px; color:var(--accent-red);">🔥 重要復習問題 一覧</div>
-    <div style="font-size:0.68rem; color:#7f8c8d; margin-bottom:4px;">※本人が誤答し、かつ集団正解率が80%以上の要復習問</div>
+    <div class="detail-review-header">
+      <div style="font-size:0.82rem; font-weight:bold; color:var(--accent-red);">🔥 重要復習問題 一覧</div>
+      <button type="button" id="btn-export-student-review-csv" class="detail-review-csv-btn">📥 CSV出力</button>
+    </div>
+    <div style="font-size:0.68rem; color:#7f8c8d; margin-top:2px; margin-bottom:4px;">※本人が誤答し、かつ集団正解率が80%以上の要復習問</div>
     <div id="modal-wrong-questions-box" style="background:#fff5f5; border:1px solid #ffccd5; padding:8px; border-radius:8px; min-height:48px; max-height:120px; overflow-y:auto; margin-bottom:12px;">
       なし
     </div>
@@ -905,6 +931,7 @@ const GAS_API_URL = "https://script.google.com/macros/s/AKfycbysw9mSZvCVm0EEwNgH
 
 let currentTeacherCode = sessionStorage.getItem("beauty_past_exam_teacher_code") || "";
 let teacherDataStore = null;
+let currentDetailStudentCode = "";
 
 // 🎯 【新規追加】個別詳細カルテ用チャートのインスタンス変数
 let modalRadarChartInstance = null;
@@ -1177,6 +1204,62 @@ if (!Number.isNaN(rate) && rate >= 80.0) {
   return hasAnyRecord ? count : null;
 }
 
+// 対象学生の全回累積「重要復習問題（誤答 ＆ 集団正答率80%以上）」を抽出する共通ヘルパー
+function getStudentImportantReviewItems(student) {
+  if (!student || typeof student !== "object") return [];
+  const records = student.examRecords;
+  if (!records || typeof records !== "object") return [];
+
+  const rounds = Object.keys(records).sort((a, b) => Number(b) - Number(a));
+  if (rounds.length === 0) return [];
+
+  const groupStats = teacherDataStore?.dashboard?.exam_stats || {};
+  const allStudents = Array.isArray(teacherDataStore?.students) ? teacherDataStore.students : [];
+  const items = [];
+  const seenKeys = new Set();
+
+  rounds.forEach(round => {
+    const latestRec = pickLatestExamRecord(records[round]);
+    if (!latestRec) return;
+
+    const roundGroupStats = groupStats[round] || {};
+    const roundRates = roundGroupStats.question_correct_rates || {};
+
+    // 集計提出数（dashboard側の記録があれば優先、なければ全学生データから該当回の提出数を算出）
+    let sampleCount = Number(roundGroupStats.sample_count ?? roundGroupStats.submit_count ?? roundGroupStats.total_submits ?? NaN);
+    if (Number.isNaN(sampleCount)) {
+      sampleCount = allStudents.filter(s => s && s.examRecords && s.examRecords[round]).length;
+    }
+
+    const wrongList = parseWrongQuestions(latestRec.wrongQuestions);
+    wrongList.forEach(qNumStr => {
+      const qNum = parseInt(qNumStr, 10);
+      const rawRate = roundRates[qNum];
+      if (rawRate === undefined || rawRate === null) return;
+      const rate = Number(rawRate);
+      if (!Number.isNaN(rate) && rate >= 80.0) {
+        const key = `${String(round)}_${qNum}`;
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          const subjDef = TOGETHER_SUBJECT_DEFS.find(d => qNum >= d.start && qNum <= d.end) || { id: "", name: "" };
+          items.push({
+            subjectId: subjDef.id,
+            subjectName: subjDef.name,
+            round: round,
+            qNum: qNum,
+            rate: rate,
+            sampleCount: sampleCount
+          });
+        }
+      }
+    });
+  });
+
+  // 回降順 → 問題番号昇順で整列
+  items.sort((a, b) => Number(b.round) - Number(a.round) || a.qNum - b.qNum);
+  return items;
+}
+
 // ==========================================
 // 2. 起動時 ＆ イベントリスナー
 // ==========================================
@@ -1445,7 +1528,13 @@ if (itemSubSelect && subAnalysisSelect) {
 
 document.getElementById("btn-close-detail-modal").addEventListener("click", () => {
     document.getElementById("student-detail-modal").style.display = "none";
+    currentDetailStudentCode = "";
   });
+
+  const exportStudentReviewCsvBtn = document.getElementById("btn-export-student-review-csv");
+  if (exportStudentReviewCsvBtn) {
+    exportStudentReviewCsvBtn.addEventListener("click", handleExportStudentReviewCsv);
+  }
 
   // 💡 追加：モーダルの背景（オーバーレイ）をクリックしたときにモーダルを閉じる
   const detailModal = document.getElementById("student-detail-modal");
@@ -1454,6 +1543,7 @@ document.getElementById("btn-close-detail-modal").addEventListener("click", () =
       // クリックされたのが背景（オーバーレイそのもの）である場合のみ閉じる
       if (e.target === detailModal) {
         detailModal.style.display = "none";
+        currentDetailStudentCode = "";
       }
     });
   }
@@ -2083,6 +2173,8 @@ function openStudentDetailModal(serialCode) {
   const student = teacherDataStore.students.find(s => s.serialCode === serialCode);
   if (!student) return;
 
+  currentDetailStudentCode = student.serialCode;
+
   const stats = calculateTotalStats(student);
 
   document.getElementById("modal-student-code").innerText = student.serialCode;
@@ -2108,7 +2200,8 @@ if (rounds.length === 0) {
     tbody.innerHTML = '<tr><td colspan="5" style="color:#95a5a6; padding:12px;">提出された過去問記録はありません。</td></tr>';
   } else {
 rounds.forEach(r => {
-      const rec = records[r];
+      const rec = pickLatestExamRecord(records[r]);
+      if (!rec) return;
 
       // ✅ グローバルに定義されている共通の parseWrongQuestions をそのまま呼び出す
       const wrongList = parseWrongQuestions(rec.wrongQuestions);
@@ -2646,6 +2739,71 @@ function handleExportTogetherCsv() {
 
   const csvContent = buildTogetherProblemsCsvContent(exportData);
   const filename = buildTogetherCsvFilename();
+  downloadCsvFile(csvContent, filename);
+}
+
+// 個別詳細カルテ：重要復習問題CSV（全回累積・1人1ファイル）
+function buildStudentReviewCsvContent(items) {
+  const headers = [
+    "科目ID",
+    "科目名",
+    "過去問回",
+    "問題番号",
+    "集団正解率(%)",
+    "集計提出数"
+  ];
+
+  const lines = [headers.map(escapeCsvCell).join(",")];
+
+  (items || []).forEach(item => {
+    const csvRow = [
+      item.subjectId,
+      item.subjectName,
+      item.round !== undefined && item.round !== "" ? `第${item.round}回` : "",
+      item.qNum !== undefined && item.qNum !== "" ? `問${item.qNum}` : "",
+      item.rate,
+      Number.isFinite(item.sampleCount) ? item.sampleCount : ""
+    ];
+    lines.push(csvRow.map(escapeCsvCell).join(","));
+  });
+
+  return "\uFEFF" + lines.join("\r\n");
+}
+
+function buildStudentReviewCsvFilename(serialCode) {
+  const safeCode = String(serialCode || "student").trim().replace(/[\\/:*?"<>|]/g, "_");
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `重要復習_${safeCode}_${y}${m}${d}.csv`;
+}
+
+function handleExportStudentReviewCsv() {
+  if (!teacherDataStore || !Array.isArray(teacherDataStore.students)) {
+    alert("出力対象の学生データが読み込まれていません。");
+    return;
+  }
+
+  if (!currentDetailStudentCode) {
+    alert("対象学生が特定できません。詳細カルテを開き直してください。");
+    return;
+  }
+
+  const student = teacherDataStore.students.find(s => s.serialCode === currentDetailStudentCode);
+  if (!student) {
+    alert("対象学生データが見つかりません。");
+    return;
+  }
+
+  const items = getStudentImportantReviewItems(student);
+  if (!Array.isArray(items) || items.length === 0) {
+    alert("重要復習問題はありません（出力対象0件）。");
+    return;
+  }
+
+  const csvContent = buildStudentReviewCsvContent(items);
+  const filename = buildStudentReviewCsvFilename(student.serialCode);
   downloadCsvFile(csvContent, filename);
 }
 
