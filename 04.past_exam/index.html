@@ -583,6 +583,13 @@ h1 {
 <!-- TAB 2: 直近1回分の回答記録サマリー専用画面（旧TAB 3から移動） -->
 <!-- ========================================== -->
 <div id="tab-review" class="screen-section">
+  <div class="exam-select-card">
+    <span style="font-size:0.85rem; font-weight:bold;">記録を表示する回</span>
+    <select id="select-review-exam-round" class="select-round">
+      <!-- JSで54回〜41回を動的生成 -->
+    </select>
+  </div>
+
   <!-- 今回回答した過去問の記録サマリー -->
   <div id="latest-result-summary" class="result-summary-card" style="display: none;">
     <h3 class="card-title" style="border-color: var(--primary-color); margin-bottom: 10px;">
@@ -987,12 +994,29 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
   });
 });
 
-// 実施回変更イベントの更新
+function syncExamRoundSelectors(roundValue) {
+  const val = String(roundValue);
+  const inputSelect = document.getElementById("select-exam-round");
+  const reviewSelect = document.getElementById("select-review-exam-round");
+  if (inputSelect && inputSelect.value !== val) inputSelect.value = val;
+  if (reviewSelect && reviewSelect.value !== val) reviewSelect.value = val;
+}
+
+// 実施回変更イベントの更新（回答入力・回答記録の双方向連動）
 document.getElementById("select-exam-round").addEventListener("change", (e) => {
   currentExamRound = e.target.value;
+  syncExamRoundSelectors(currentExamRound);
   loadDraftAnswers();
   renderDashboardCharts();
   renderLatestResultSummary(); // 回数を変えたら最新サマリーも連動更新
+});
+
+document.getElementById("select-review-exam-round")?.addEventListener("change", (e) => {
+  currentExamRound = e.target.value;
+  syncExamRoundSelectors(currentExamRound);
+  loadDraftAnswers(); // 回答入力タブの下書きも連動切替
+  renderDashboardCharts();
+  renderLatestResultSummary();
 });
 
 // 📚 科目絞り込みフィルターの変更イベント登録（第4タブ用）
@@ -1117,14 +1141,21 @@ if (data.status === "success") {
 // 4. 55問入力フォーム ＆ 下書き保存
 // ==========================================
 function initExamRoundSelector() {
-  const select = document.getElementById("select-exam-round");
-  select.innerHTML = "";
-  for (let r = 54; r >= 41; r--) {
-    const opt = document.createElement("option");
-    opt.value = String(r);
-    opt.textContent = `第${r}回 国家試験`;
-    select.appendChild(opt);
-  }
+  const selectors = [
+    document.getElementById("select-exam-round"),
+    document.getElementById("select-review-exam-round")
+  ].filter(Boolean);
+
+  selectors.forEach(select => {
+    select.innerHTML = "";
+    for (let r = 54; r >= 41; r--) {
+      const opt = document.createElement("option");
+      opt.value = String(r);
+      opt.textContent = `第${r}回 国家試験`;
+      select.appendChild(opt);
+    }
+    select.value = String(currentExamRound);
+  });
 }
 
 function renderQuestionsForm() {
@@ -1347,7 +1378,8 @@ function submitExamData() {
           studentDashboardData.history_log.push(newLogItem);
         }
 
-        // タブ切替と再描画
+        // タブ切替と再描画（対象回のセレクタ状態も明示同期）
+        syncExamRoundSelectors(currentExamRound);
         document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
         document.querySelectorAll(".screen-section").forEach(s => s.classList.remove("active"));
         document.querySelector('.tab-btn[data-tab="tab-review"]')?.classList.add("active");
@@ -1564,6 +1596,8 @@ function getRankLabel(acc) {
  * 📝 【第3タブ】選択中（最新）の過去問回答記録＆間違えた問題番号のサマリー描画（模範解答付き）
  */
 function renderLatestResultSummary() {
+  syncExamRoundSelectors(currentExamRound);
+
   const summaryCard = document.getElementById("latest-result-summary");
   const emptyMsg = document.getElementById("latest-result-empty-msg");
   if (!summaryCard) return;
