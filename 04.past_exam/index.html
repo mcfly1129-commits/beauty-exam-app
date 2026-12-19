@@ -1810,9 +1810,9 @@ wrongList.forEach(qNumStr => {
         return; // 対象外の科目はスキップ
       }
 
-      if (groupRate >= 80.0) { // ★ 集団正解率 80% 以上（重要復習問題）
+      if (groupRate !== null && groupRate >= 80.0) { // ★ 集団正解率 80% 以上（重要復習問題）
         absItems.push(itemData);
-      } else if (groupRate < 60.0) { // ★ 集団正解率 60% 未満（皆で頑張ろう問題）
+      } else if (groupRate !== null && groupRate < 60.0) { // ★ 集団正解率 60% 未満（皆で頑張ろう問題）
         togetherItems.push(itemData);
       }
     });
