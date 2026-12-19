@@ -994,14 +994,6 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
   });
 });
 
-function syncExamRoundSelectors(roundValue) {
-  const val = String(roundValue);
-  const inputSelect = document.getElementById("select-exam-round");
-  const reviewSelect = document.getElementById("select-review-exam-round");
-  if (inputSelect && inputSelect.value !== val) inputSelect.value = val;
-  if (reviewSelect && reviewSelect.value !== val) reviewSelect.value = val;
-}
-
 // 実施回変更イベントの更新（回答入力・回答記録の双方向連動）
 document.getElementById("select-exam-round").addEventListener("change", (e) => {
   currentExamRound = e.target.value;
@@ -1140,6 +1132,14 @@ if (data.status === "success") {
 // ==========================================
 // 4. 55問入力フォーム ＆ 下書き保存
 // ==========================================
+function syncExamRoundSelectors(roundValue) {
+  const val = String(roundValue);
+  const inputSelect = document.getElementById("select-exam-round");
+  const reviewSelect = document.getElementById("select-review-exam-round");
+  if (inputSelect && inputSelect.value !== val) inputSelect.value = val;
+  if (reviewSelect && reviewSelect.value !== val) reviewSelect.value = val;
+}
+
 function initExamRoundSelector() {
   const selectors = [
     document.getElementById("select-exam-round"),
