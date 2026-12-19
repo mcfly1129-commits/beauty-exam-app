@@ -1226,9 +1226,10 @@ function getStudentImportantReviewItems(student) {
     const roundRates = roundGroupStats.question_correct_rates || {};
 
     // 集計提出数（dashboard側の記録があれば優先、なければ全学生データから該当回の提出数を算出）
-    let sampleCount = Number(roundGroupStats.sample_count ?? roundGroupStats.submit_count ?? roundGroupStats.total_submits ?? NaN);
-    if (Number.isNaN(sampleCount)) {
-      sampleCount = allStudents.filter(s => s && s.examRecords && s.examRecords[round]).length;
+    const rawSample = roundGroupStats.sample_count ?? roundGroupStats.submit_count ?? roundGroupStats.total_submits;
+    let sampleCount = (rawSample !== undefined && rawSample !== null && rawSample !== "") ? Number(rawSample) : NaN;
+    if (!Number.isFinite(sampleCount) || sampleCount < 0) {
+      sampleCount = allStudents.filter(s => s && s.examRecords && pickLatestExamRecord(s.examRecords[round])).length;
     }
 
     const wrongList = parseWrongQuestions(latestRec.wrongQuestions);
@@ -2550,6 +2551,47 @@ const TOGETHER_SUBJECT_DEFS = [
   { id: 10, name: "10. 美容技術理論", start: 44, end: 55 }
 ];
 
+// 全校母集団（フィルタ無視・同一回）の設問別正解率と提出数を算出
+function buildPopulationRoundStatsMap(students, targetRounds) {
+  const map = {};
+  const allStudents = Array.isArray(students) ? students : [];
+
+  targetRounds.forEach(r => {
+    let submitsForRound = 0;
+    const correctCounts = new Array(56).fill(0);
+    const totalSubmitsPerQ = new Array(56).fill(0);
+
+    allStudents.forEach(s => {
+      if (!s || !s.serialCode || String(s.serialCode).trim() === "") return;
+      const entry = s.examRecords?.[r];
+      const latestRec = typeof pickLatestExamRecord === "function" ? pickLatestExamRecord(entry) : entry;
+      if (!latestRec) return;
+
+      submitsForRound++;
+      const wrongList = parseWrongQuestions(latestRec.wrongQuestions);
+
+      for (let q = 1; q <= 55; q++) {
+        totalSubmitsPerQ[q]++;
+        if (!wrongList.includes(q)) correctCounts[q]++;
+      }
+    });
+
+    if (submitsForRound === 0) {
+      map[r] = { submits: 0, rates: {} };
+      return;
+    }
+
+    const rates = {};
+    for (let q = 1; q <= 55; q++) {
+      const subs = totalSubmitsPerQ[q] > 0 ? totalSubmitsPerQ[q] : 1;
+      rates[q] = Math.round((correctCounts[q] / subs) * 1000) / 10;
+    }
+    map[r] = { submits: submitsForRound, rates };
+  });
+
+  return map;
+}
+
 // 現在のフィルター・比較基準回を反映した「集団正解率60%未満」の抽出データを返す
 function getTogetherProblemsExportData() {
   if (!teacherDataStore || !Array.isArray(teacherDataStore.students)) {
@@ -2593,7 +2635,10 @@ function getTogetherProblemsExportData() {
     ? [String(selectedRound)]
     : Array.from(allRoundsSet).sort((a, b) => Number(b) - Number(a));
 
-  const rows = [];
+const populationStatsMap = buildPopulationRoundStatsMap(teacherDataStore.students, targetRounds);
+
+
+const rows = [];
 
   targetRounds.forEach(r => {
     let submitsForRound = 0;
@@ -2620,13 +2665,18 @@ function getTogetherProblemsExportData() {
         const subs = totalSubmitsPerQ[q] > 0 ? totalSubmitsPerQ[q] : 1;
         const rate = Math.round((correctCounts[q] / subs) * 1000) / 10;
         if (rate < 60.0) {
+          const popRound = populationStatsMap[r] || { submits: 0, rates: {} };
+          const popRate = popRound.submits > 0 && popRound.rates[q] !== undefined ? popRound.rates[q] : "-";
+          const popCount = popRound.submits > 0 ? popRound.submits : "-";
           rows.push({
             subjectId: subj.id,
             subjectName: subj.name,
             round: r,
             questionNum: q,
             correctRate: rate,
-            sampleCount: submitsForRound
+            sampleCount: submitsForRound,
+            populationRate: popRate,
+            populationCount: popCount
           });
         }
       }
@@ -2659,8 +2709,10 @@ function buildTogetherProblemsCsvContent(exportData) {
     "科目名",
     "過去問回",
     "問題番号",
-    "集団正解率(%)",
-    "集計提出数"
+    "対象正解率(%)",
+    "対象提出数",
+    "母集団正解率(%)",
+    "母集団提出数"
   ];
 
   const lines = [headers.map(escapeCsvCell).join(",")];
@@ -2671,8 +2723,10 @@ function buildTogetherProblemsCsvContent(exportData) {
       row.subjectName,
       row.round !== undefined && row.round !== "" ? `第${row.round}回` : "",
       row.questionNum !== undefined && row.questionNum !== "" ? `問${row.questionNum}` : "",
-      row.correctRate,
-      row.sampleCount
+      row.correctRate ?? "-",
+      row.sampleCount ?? "-",
+      row.populationRate ?? "-",
+      row.populationCount ?? "-"
     ];
     lines.push(csvRow.map(escapeCsvCell).join(","));
   });
@@ -2749,20 +2803,20 @@ function buildStudentReviewCsvContent(items) {
     "科目名",
     "過去問回",
     "問題番号",
-    "集団正解率(%)",
-    "集計提出数"
+    "母集団正解率(%)",
+    "母集団提出数"
   ];
 
   const lines = [headers.map(escapeCsvCell).join(",")];
 
   (items || []).forEach(item => {
     const csvRow = [
-      item.subjectId,
-      item.subjectName,
-      item.round !== undefined && item.round !== "" ? `第${item.round}回` : "",
-      item.qNum !== undefined && item.qNum !== "" ? `問${item.qNum}` : "",
-      item.rate,
-      Number.isFinite(item.sampleCount) ? item.sampleCount : ""
+      item.subjectId ?? "-",
+      item.subjectName ?? "-",
+      item.round !== undefined && item.round !== "" ? `第${item.round}回` : "-",
+      item.qNum !== undefined && item.qNum !== "" ? `問${item.qNum}` : "-",
+      Number.isFinite(Number(item.rate)) ? Number(item.rate) : "-",
+      Number.isFinite(Number(item.sampleCount)) && Number(item.sampleCount) > 0 ? Number(item.sampleCount) : "-"
     ];
     lines.push(csvRow.map(escapeCsvCell).join(","));
   });
