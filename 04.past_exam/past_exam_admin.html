@@ -255,6 +255,32 @@ h1 {
 .alert-yellow { background: #fffbe6; color: #d48806; border: 1px solid #ffe58f; }
 .alert-green { background: #f0fff4; color: #27ae60; border: 1px solid #b7eb8f; }
 
+/* 重要復習数バッジ（3段階トーン分け） */
+.badge-review {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: bold;
+  white-space: nowrap;
+  margin-top: 4px;
+}
+.review-fire {
+  background: #fff1f0;
+  color: #cf1322;
+  border: 1px solid #ffa39e;
+}
+.review-clear {
+  background: #f6ffed;
+  color: #389e0d;
+  border: 1px solid #b7eb8f;
+}
+.review-none {
+  background: #f1f5f9;
+  color: #64748b;
+  border: 1px solid #cbd5e1;
+}
+
 /* ページネーションUI */
 .pagination-container {
   display: flex;
@@ -536,6 +562,7 @@ h1 {
             <option value="time-asc">最終送信（古い順）</option>
             <option value="total-accuracy-desc">正答率（高い順）</option>
             <option value="total-accuracy-asc">正答率（低い順）</option>
+            <option value="important-review-desc">重要復習数（多い順）</option>
             <option value="rounds-desc">実施回数（多い順）</option>
             <option value="rounds-asc">実施回数（少ない順）</option>
             <option value="code-asc">シリアルコード順</option>
@@ -554,10 +581,11 @@ h1 {
       </div>
       <!-- 💡 追加：指導ステータスの凡例・説明文 -->
       <div style="margin-top:8px; padding-top:6px; border-top:1px dashed var(--border-color); font-size:0.68rem; color:#7f8c8d; line-height:1.4;">
-        <b>💡 指導ステータス条件:</b> 
+        <b>💡 指導ステータス等の条件:</b> 
         <span style="color:#c0392b;"><br>🔴 14日以上未報告・未送信</span><br> 
         <span style="color:#d48806;">🟡 7日以上未報告または正答率60%未満</span><br>
-        <span style="color:#27ae60;">🟢 7日未満かつ正答率60%以上</span>
+        <span style="color:#27ae60;">🟢 7日未満かつ正答率60%以上</span><br>
+        <span style="color:#c0392b;">🔥 重要復習数: 全回累積の誤答のうち、各回の集団正答率が80%以上の問題数（0問はクリア、未受験は -）</span>
       </div>
     </div>
 
@@ -1086,6 +1114,67 @@ const sortedRoundsByTime = rounds.sort((a, b) => {
     totalScoreSum: totalScoreSum,
     totalQuestions: totalQuestions
   };
+}
+
+// 同一回の複数レコードを最新基準で1件に絞るヘルパー
+function pickLatestExamRecord(entry) {
+  if (!entry) return null;
+  if (!Array.isArray(entry)) return entry;
+  if (entry.length === 0) return null;
+
+  const sorted = entry.slice().sort((a, b) => {
+    const recA = a || {};
+    const recB = b || {};
+    const rawA = recA.submitTime || recA.timestamp || "";
+    const rawB = recB.submitTime || recB.timestamp || "";
+    const timeA = rawA ? new Date(rawA).getTime() : NaN;
+    const timeB = rawB ? new Date(rawB).getTime() : NaN;
+
+    if (!isNaN(timeA) && !isNaN(timeB) && timeA !== timeB) {
+      return timeB - timeA;
+    }
+    return Number(recB.round || recB.examRound || 0) - Number(recA.round || recA.examRound || 0);
+  });
+  return sorted[0] || null;
+}
+
+// 全回累積の重要復習問題数（誤答 ＆ 集団正答率80%以上、回ごとの最新レコード基準・重複排除）
+// 未受験は null、実施済みで該当なしは 0 を返す
+function getImportantReviewCount(student) {
+  if (!student || typeof student !== "object") return null;
+  const records = student.examRecords;
+  if (!records || typeof records !== "object") return null;
+
+  const rounds = Object.keys(records);
+  if (rounds.length === 0) return null;
+
+  const groupStats = teacherDataStore?.dashboard?.exam_stats || {};
+  const seenKeys = new Set();
+  let hasAnyRecord = false;
+  let count = 0;
+
+  rounds.forEach(round => {
+    const latestRec = pickLatestExamRecord(records[round]);
+    if (!latestRec) return;
+    hasAnyRecord = true;
+
+    const roundRates = groupStats[round]?.question_correct_rates || {};
+    const wrongSet = new Set(parseWrongQuestions(latestRec.wrongQuestions));
+
+    wrongSet.forEach(qNum => {
+if (roundRates[qNum] === undefined || roundRates[qNum] === null) return;
+const rate = Number(roundRates[qNum]);
+if (!Number.isNaN(rate) && rate >= 80.0) {
+        const uniqueKey = `${String(round)}_${Number(qNum)}`;
+        if (!seenKeys.has(uniqueKey)) {
+          seenKeys.add(uniqueKey);
+          count++;
+        }
+      }
+    });
+  });
+
+  return hasAnyRecord ? count : null;
 }
 
 // ==========================================
@@ -1785,6 +1874,14 @@ function renderStudentTable() {
       return statsB.overallAccuracy - statsA.overallAccuracy;
     } else if (sortKey === "total-accuracy-asc") {
       return statsA.overallAccuracy - statsB.overallAccuracy;
+    } else if (sortKey === "important-review-desc") {
+      const countA = getImportantReviewCount(a); // 工程3で追加（未受験は null）
+      const countB = getImportantReviewCount(b);
+      if (countA === null && countB === null) return 0;
+      if (countA === null) return 1;
+      if (countB === null) return -1;
+      if (countB !== countA) return countB - countA;
+      return statsB.overallAccuracy - statsA.overallAccuracy;
     } else if (sortKey === "rounds-desc") {
       return (b.submittedRoundsCount || 0) - (a.submittedRoundsCount || 0);
     } else if (sortKey === "rounds-asc") {
@@ -1819,19 +1916,35 @@ function renderStudentTable() {
     const stats = calculateTotalStats(s);
     const statusBadge = getAlertBadge(s);
 
-// 💡 修正：フィルター（比較基準回）に関わらず、常に通算総合正答率・総合ランク・真の最新回情報を表示する
+// 💡 修正：フィルター（比較基準回）に関わらず、常に通算総合正答率・総合ランク・真の最新回情報・重要復習数を表示する
+    const reviewCount = getImportantReviewCount(s);
+    let reviewBadgeHtml = `<span class="badge-review review-none" title="未受験">-</span>`;
+    if (reviewCount !== null) {
+      if (reviewCount > 0) {
+        reviewBadgeHtml = `<span class="badge-review review-fire" title="誤答かつ集団正答率80%以上の問題数">🔥 ${reviewCount}問</span>`;
+      } else {
+        reviewBadgeHtml = `<span class="badge-review review-clear" title="重要復習問題はクリア済み">0問</span>`;
+      }
+    }
+
     let accuracyDisplay = "-";
     if (s.submittedRoundsCount > 0) {
       const rankHtml = getRankLabel(stats.overallAccuracy);
-      // 💡 修正：スマホで見やすいよう、正答率・ランク・最新回情報をdivで綺麗にブロック分けして整列させる
+      // 💡 修正：スマホで見やすいよう、正答率・ランク・最新回情報・重要復習バッジをdivで綺麗にブロック分けして整列させる
       accuracyDisplay = `
         <div style="text-align:right;">
           <div><b style="font-size:0.9rem; color:#d35400;">${stats.overallAccuracy}%</b> &nbsp; ${rankHtml}</div>
           ${stats.latestRound ? `<div style="font-size:0.68rem; color:#7f8c8d; margin-top:2px;">(最新: 第${stats.latestRound}回 ${stats.latestAccuracy})</div>` : ''}
+          <div>${reviewBadgeHtml}</div>
         </div>
       `;
     } else {
-      accuracyDisplay = `<span style="color:#95a5a6; font-size:0.75rem;">未実施</span>`;
+      accuracyDisplay = `
+        <div style="text-align:right;">
+          <div><span style="color:#95a5a6; font-size:0.75rem;">未実施</span></div>
+          <div>${reviewBadgeHtml}</div>
+        </div>
+      `;
     }
 
 // 🔒 XSS対策：過去問経験数（数値）の厳格な型保証
@@ -1988,7 +2101,8 @@ function openStudentDetailModal(serialCode) {
   const groupStats = teacherDataStore.dashboard?.exam_stats || {};
 
   // 重要復習問題（本人が誤答 ＆ 集団正解率80%以上）を集計
-  const absReviewItems = [];
+const absReviewItems = [];
+const seenReviewKeys = new Set();
 
 if (rounds.length === 0) {
     tbody.innerHTML = '<tr><td colspan="5" style="color:#95a5a6; padding:12px;">提出された過去問記録はありません。</td></tr>';
@@ -2004,10 +2118,16 @@ rounds.forEach(r => {
       const roundGroupStats = groupStats[r]?.question_correct_rates || {};
       wrongList.forEach(qNumStr => {
         const qNum = parseInt(qNumStr, 10);
-        const rate = roundGroupStats[qNum] !== undefined ? Number(roundGroupStats[qNum]) : 0;
-        if (rate >= 80.0) {
-          roundAbsCount++;
-          absReviewItems.push({ round: r, qNum: qNum, rate: rate });
+        const rawRate = roundGroupStats[qNum];
+        if (rawRate === undefined || rawRate === null) return;
+        const rate = Number(rawRate);
+        if (!Number.isNaN(rate) && rate >= 80.0) {
+          const key = `${String(r)}_${qNum}`;
+          if (!seenReviewKeys.has(key)) {
+            seenReviewKeys.add(key);
+            roundAbsCount++;
+            absReviewItems.push({ round: r, qNum: qNum, rate: rate });
+          }
         }
       });
 
