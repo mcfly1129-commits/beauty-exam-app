@@ -223,29 +223,6 @@ h1 {
   transform: scale(1.08);
 }
 
-/* 送信・再確認画面モーダル */
-.modal-overlay {
-  display: none;
-  position: fixed;
-  top: 0; left: 0;
-  width: 100%; height: 100%;
-  background: rgba(0,0,0,0.5);
-  z-index: 1000;
-  justify-content: center;
-  align-items: center;
-}
-
-.modal-content {
-  background: white;
-  width: 90%;
-  max-width: 440px;
-  max-height: 85vh;
-  border-radius: 16px;
-  padding: 20px;
-  box-sizing: border-box;
-  overflow-y: auto;
-}
-
 .summary-table {
   width: 100%;
   border-collapse: collapse;
@@ -850,7 +827,6 @@ h1 {
     <button id="btn-close-history-reset" style="width:100%; padding:10px; background:#e4e7eb; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">閉じる</button>
   </div>
 </div>
-</div>
 
 <!-- 📄 ライセンス表記モーダル構造 -->
 <div id="license-modal" class="modal-overlay modal-close-trigger" data-modal-id="license-modal">
@@ -1335,7 +1311,16 @@ function saveDraftAnswers() {
 function loadDraftAnswers() {
   const key = `beauty_draft_${currentSerialCode}_${currentExamRound}`;
   const saved = localStorage.getItem(key);
-  studentAnswers = saved ? JSON.parse(saved) : new Array(55).fill("");
+  let parsed = null;
+  try {
+    parsed = saved ? JSON.parse(saved) : null;
+  } catch (e) {
+    console.warn("下書きJSONの読み込みに失敗しました:", e);
+    parsed = null;
+  }
+  studentAnswers = Array.isArray(parsed) && parsed.length === 55
+    ? parsed
+    : new Array(55).fill("");
 
   document.querySelectorAll(".choice-group").forEach((group, idx) => {
     const val = studentAnswers[idx];
@@ -1538,7 +1523,7 @@ const passLinePlugin = {
 
     ctx.save();
     ctx.beginPath();
-    ctx.setLineDash([2]); // 6px間隔の点線
+    ctx.setLineDash([6, 6]); // 6px間隔の点線
     ctx.lineWidth = 2;
     ctx.strokeStyle = '#e74c3c'; // 基準線の色（赤系）
 
@@ -1918,6 +1903,7 @@ function renderReviewPickups() {
     
 wrongList.forEach(qNumStr => {
       const qNum = parseInt(qNumStr, 10);
+      if (isNaN(qNum) || qNum < 1 || qNum > 55) return;
       const groupRate = roundGroupStats[qNum] !== undefined ? Number(roundGroupStats[qNum]) : null;
 
       // 該当問の模範解答番号を取得（qNum - 1）
@@ -2170,6 +2156,129 @@ if (data.status === "success") {
 // 📋 未実施過去問の算出・インジケータ・一覧モーダル制御
 // ==========================================
 const ALL_EXAM_ROUNDS_DESC = Array.from({ length: 14 }, (_, i) => String(54 - i)); // 54〜41
+const MIN_ROUNDS_FOR_PREVIEW_WORST3 = 5;
+
+function getValidSubmittedRounds(records) {
+  return Object.keys(records || {}).filter(r => {
+    const rec = records[r];
+    return rec && typeof rec === "object" && rec.total_accuracy !== undefined && rec.total_accuracy !== null && rec.total_accuracy !== "";
+  });
+}
+
+function buildWorst3SummaryHtml(records, validRounds, avgAcc, options = {}) {
+  const { isPreview = false, submittedCount = validRounds.length } = options;
+
+  const worstSubjects = SUBJECT_DEFINITIONS.map(subj => {
+    const key = "sub_" + String(subj.id).padStart(2, "0");
+    let sum = 0;
+    validRounds.forEach(r => {
+      sum += Number(records[r]?.[key] || 0);
+    });
+    const avg = validRounds.length > 0 ? Math.round((sum / validRounds.length) * 10) / 10 : 0;
+    return { id: subj.id, name: subj.name, avg };
+  })
+    .sort((a, b) => a.avg - b.avg || a.id - b.id)
+    .slice(0, 3);
+
+  const worstRounds = validRounds
+    .map(r => ({
+      round: r,
+      acc: Number(records[r]?.total_accuracy ?? 0)
+    }))
+    .sort((a, b) => a.acc - b.acc || Number(b.round) - Number(a.round))
+    .slice(0, 3);
+
+  const safeAcc = avgAcc !== null ? `${escapeHTML(String(avgAcc))}%` : "--%";
+  const avgLabel = isPreview ? `暫定・${escapeHTML(String(submittedCount))}回分平均` : "全体平均正答率";
+  const subjectHeading = isPreview
+    ? `📕 弱点科目ワースト3（暫定・${escapeHTML(String(submittedCount))}回分平均）`
+    : "📕 弱点科目ワースト3（科目別平均）";
+  const roundHeading = isPreview
+    ? `📘 要復習回ワースト3（暫定・タップで記録へ）`
+    : "📘 要復習回ワースト3（タップで記録へ）";
+
+  const subjectItemsHtml = worstSubjects.map((item, idx) => {
+    const safeId = escapeHTML(String(item.id));
+    return `
+      <button type="button" class="worst-subject-jump-btn" data-subject-id="${safeId}" style="display:flex; justify-content:space-between; align-items:center; width:100%; padding:8px 10px; background:#fff; border:1px solid #f5c6cb; border-radius:8px; font-size:0.82rem; color:#2c3e50; cursor:pointer; box-sizing:border-box; text-align:left;">
+        <span><b style="color:#c0392b;">${idx + 1}位</b> ${escapeHTML(item.name)}</span>
+        <span style="font-weight:bold; color:#c0392b;">${escapeHTML(String(item.avg))}% ›</span>
+      </button>
+    `;
+  }).join("");
+
+  const roundItemsHtml = worstRounds.map((item, idx) => {
+    const safeRound = escapeHTML(String(item.round));
+    return `
+      <button type="button" class="worst-round-jump-btn" data-round="${safeRound}" style="display:flex; justify-content:space-between; align-items:center; width:100%; padding:8px 10px; background:#fff; border:1px solid #bee3f8; border-radius:8px; font-size:0.82rem; color:#2c3e50; cursor:pointer; box-sizing:border-box; text-align:left;">
+        <span><b style="color:#1d6fa5;">${idx + 1}位</b> 第${safeRound}回 国家試験</span>
+        <span style="font-weight:bold; color:#1d6fa5;">${escapeHTML(String(item.acc))}% ›</span>
+      </button>
+    `;
+  }).join("");
+
+  return `
+    <div style="background:#fefaf0; border:1px solid #ffe3d1; border-radius:10px; padding:12px; display:flex; flex-direction:column; gap:12px; margin-bottom:10px;">
+      <div style="font-size:0.8rem; color:#7f8c8d; text-align:center;">
+        ${avgLabel}: <b style="color:#d35400;">${safeAcc}</b>
+      </div>
+
+      <div style="background:#fff5f5; border:1px solid #f5c6cb; border-radius:9px; padding:10px;">
+        <div style="font-size:0.82rem; font-weight:bold; color:#c0392b; margin-bottom:6px;">
+          ${subjectHeading}
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          ${subjectItemsHtml}
+        </div>
+      </div>
+
+      <div style="background:#f0f7ff; border:1px solid #bee3f8; border-radius:9px; padding:10px;">
+        <div style="font-size:0.82rem; font-weight:bold; color:#1d6fa5; margin-bottom:6px;">
+          ${roundHeading}
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          ${roundItemsHtml}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function bindWorst3JumpEvents(listEl, modal) {
+  listEl.querySelectorAll(".worst-subject-jump-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const subjectId = btn.getAttribute("data-subject-id");
+      if (!subjectId) return;
+      const filterEl = document.getElementById("select-subject-filter");
+      if (filterEl) filterEl.value = String(subjectId);
+      document.querySelectorAll(".tab-btn").forEach(b => {
+        b.classList.toggle("active", b.getAttribute("data-tab") === "tab-pickup");
+      });
+      document.querySelectorAll(".screen-section").forEach(s => {
+        s.classList.toggle("active", s.id === "tab-pickup");
+      });
+      renderReviewPickups();
+      modal.style.display = "none";
+    });
+  });
+
+  listEl.querySelectorAll(".worst-round-jump-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const round = btn.getAttribute("data-round");
+      if (!round) return;
+      currentExamRound = String(round);
+      syncExamRoundSelectors(currentExamRound);
+      document.querySelectorAll(".tab-btn").forEach(b => {
+        b.classList.toggle("active", b.getAttribute("data-tab") === "tab-review");
+      });
+      document.querySelectorAll(".screen-section").forEach(s => {
+        s.classList.toggle("active", s.id === "tab-review");
+      });
+      renderLatestResultSummary();
+      modal.style.display = "none";
+    });
+  });
+}
 
 function getSubmittedRoundSet() {
   const submitted = new Set();
@@ -2229,8 +2338,14 @@ function renderUnsubmittedIndicator() {
   const totalCount = ALL_EXAM_ROUNDS_DESC.length;
 
   if (unsubmitted.length > 0) {
-    textEl.textContent = `未実施: ${unsubmitted.length} / ${totalCount}回分`;
-    if (actionEl) actionEl.textContent = "未実施 確認 ›";
+    const submittedCount = totalCount - unsubmitted.length;
+    if (submittedCount >= MIN_ROUNDS_FOR_PREVIEW_WORST3) {
+      textEl.innerHTML = `未実施: ${unsubmitted.length} / ${totalCount}回分<br><small style="font-size:0.7rem; opacity:0.85;">暫定ワースト3 公開中</small>`;
+      if (actionEl) actionEl.textContent = "伸び代・未実施 ›";
+    } else {
+      textEl.textContent = `未実施: ${unsubmitted.length} / ${totalCount}回分`;
+      if (actionEl) actionEl.textContent = "未実施 確認 ›";
+    }
     return;
   }
 
@@ -2261,97 +2376,36 @@ function openUnsubmittedModal() {
     if (subEl) subEl.innerHTML = "全14回分の提出が完了しています。<br>復習の優先順位を確認しましょう。";
 
     const records = studentDashboardData?.latest_exam_records || {};
-    const validRounds = Object.keys(records).filter(r => {
-      const rec = records[r];
-      return rec && typeof rec === "object" && rec.total_accuracy !== undefined && rec.total_accuracy !== null && rec.total_accuracy !== "";
+    const validRounds = getValidSubmittedRounds(records);
+
+    listEl.innerHTML = buildWorst3SummaryHtml(records, validRounds, avgAcc, {
+      isPreview: false,
+      submittedCount: validRounds.length
     });
 
-    const worstSubjects = SUBJECT_DEFINITIONS.map(subj => {
-      const key = "sub_" + String(subj.id).padStart(2, "0");
-      let sum = 0;
-      validRounds.forEach(r => {
-        sum += Number(records[r]?.[key] || 0);
-      });
-      const avg = validRounds.length > 0 ? Math.round((sum / validRounds.length) * 10) / 10 : 0;
-      return { id: subj.id, name: subj.name, avg };
-    })
-      .sort((a, b) => a.avg - b.avg || a.id - b.id)
-      .slice(0, 3);
-
-    const worstRounds = validRounds
-      .map(r => ({
-        round: r,
-        acc: Number(records[r]?.total_accuracy ?? 0)
-      }))
-      .sort((a, b) => a.acc - b.acc || Number(a.round) - Number(b.round))
-      .slice(0, 3);
-
-    const safeAcc = avgAcc !== null ? `${escapeHTML(String(avgAcc))}%` : "--%";
-
-    const subjectItemsHtml = worstSubjects.map((item, idx) => `
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:#fff; border:1px solid #f5c6cb; border-radius:8px; font-size:0.82rem;">
-        <span><b style="color:#c0392b;">${idx + 1}位</b> ${escapeHTML(item.name)}</span>
-        <span style="font-weight:bold; color:#c0392b;">${escapeHTML(String(item.avg))}%</span>
-      </div>
-    `).join("");
-
-    const roundItemsHtml = worstRounds.map((item, idx) => {
-      const safeRound = escapeHTML(String(item.round));
-      return `
-        <button type="button" class="worst-round-jump-btn" data-round="${safeRound}" style="display:flex; justify-content:space-between; align-items:center; width:100%; padding:8px 10px; background:#fff; border:1px solid #bee3f8; border-radius:8px; font-size:0.82rem; color:#2c3e50; cursor:pointer; box-sizing:border-box; text-align:left;">
-          <span><b style="color:#1d6fa5;">${idx + 1}位</b> 第${safeRound}回 国家試験</span>
-          <span style="font-weight:bold; color:#1d6fa5;">${escapeHTML(String(item.acc))}% ›</span>
-        </button>
-      `;
-    }).join("");
-
-    listEl.innerHTML = `
-      <div style="background:#fefaf0; border:1px solid #ffe3d1; border-radius:10px; padding:12px; display:flex; flex-direction:column; gap:12px;">
-        <div style="font-size:0.8rem; color:#7f8c8d; text-align:center;">
-          全体平均正答率: <b style="color:#d35400;">${safeAcc}</b>
-        </div>
-
-        <div style="background:#fff5f5; border:1px solid #f5c6cb; border-radius:9px; padding:10px;">
-          <div style="font-size:0.82rem; font-weight:bold; color:#c0392b; margin-bottom:6px;">
-            📕 弱点科目ワースト3（科目別平均）
-          </div>
-          <div style="display:flex; flex-direction:column; gap:6px;">
-            ${subjectItemsHtml}
-          </div>
-        </div>
-
-        <div style="background:#f0f7ff; border:1px solid #bee3f8; border-radius:9px; padding:10px;">
-          <div style="font-size:0.82rem; font-weight:bold; color:#1d6fa5; margin-bottom:6px;">
-            📘 要復習回ワースト3（タップで記録へ）
-          </div>
-          <div style="display:flex; flex-direction:column; gap:6px;">
-            ${roundItemsHtml}
-          </div>
-        </div>
-      </div>
-    `;
-
-    listEl.querySelectorAll(".worst-round-jump-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const round = btn.getAttribute("data-round");
-        if (!round) return;
-        currentExamRound = String(round);
-        syncExamRoundSelectors(currentExamRound);
-        document.querySelectorAll(".tab-btn").forEach(b => {
-          b.classList.toggle("active", b.getAttribute("data-tab") === "tab-review");
-        });
-        document.querySelectorAll(".screen-section").forEach(s => {
-          s.classList.toggle("active", s.id === "tab-review");
-        });
-        renderLatestResultSummary();
-        modal.style.display = "none";
-      });
-    });
+    bindWorst3JumpEvents(listEl, modal);
   } else {
-    if (subEl) {
-  subEl.innerHTML =
-    "未実施回があります。タップすると<br>「回答入力」タブへ移動し、該当回を開きます。";
-}
+    const records = studentDashboardData?.latest_exam_records || {};
+    const validRounds = getValidSubmittedRounds(records);
+    const submittedCount = ALL_EXAM_ROUNDS_DESC.length - unsubmitted.length;
+
+    if (submittedCount >= MIN_ROUNDS_FOR_PREVIEW_WORST3 && validRounds.length > 0) {
+      if (subEl) {
+        subEl.innerHTML =
+          `暫定ワースト3を確認できます（${submittedCount}回分集計）。<br>未実施回をタップすると「回答入力」へ移動します。`;
+      }
+      const avgAcc = getCumulativeAccuracyPercent();
+      const previewWrap = document.createElement("div");
+      previewWrap.innerHTML = buildWorst3SummaryHtml(records, validRounds, avgAcc, {
+        isPreview: true,
+        submittedCount
+      });
+      listEl.appendChild(previewWrap);
+    } else if (subEl) {
+      subEl.innerHTML =
+        "未実施回があります。タップすると<br>「回答入力」タブへ移動し、該当回を開きます。";
+    }
+
     unsubmitted.forEach(round => {
       const safeRound = escapeHTML(String(round));
       const btn = document.createElement("button");
@@ -2361,6 +2415,8 @@ function openUnsubmittedModal() {
       btn.innerHTML = `<span>第${safeRound}回 国家試験</span><span class="unsubmitted-round-go">回答入力へ ›</span>`;
       listEl.appendChild(btn);
     });
+
+    bindWorst3JumpEvents(listEl, modal);
   }
 
   modal.style.display = "flex";
