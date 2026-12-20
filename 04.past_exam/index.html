@@ -2337,7 +2337,7 @@ function renderUnsubmittedIndicator() {
     const submittedCount = totalCount - unsubmitted.length;
     if (submittedCount >= MIN_ROUNDS_FOR_PREVIEW_WORST3) {
       textEl.innerHTML = `未実施: ${unsubmitted.length} / ${totalCount}回分<br><small style="font-size:0.7rem; opacity:0.85;">暫定ワースト3 公開中</small>`;
-      if (actionEl) actionEl.textContent = "伸び代・未実施 ›";
+      if (actionEl) actionEl.textContent = "未実施・伸び代 ›";
     } else {
       textEl.textContent = `未実施: ${unsubmitted.length} / ${totalCount}回分`;
       if (actionEl) actionEl.textContent = "未実施 確認 ›";
