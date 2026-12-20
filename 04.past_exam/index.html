@@ -2259,11 +2259,46 @@ function openUnsubmittedModal() {
   if (unsubmitted.length === 0) {
     const avgAcc = getCumulativeAccuracyPercent();
     if (subEl) subEl.textContent = "全14回分の提出が完了しています。";
+
+    const records = studentDashboardData?.latest_exam_records || {};
+    const validRounds = Object.keys(records).filter(r => {
+      const rec = records[r];
+      return rec && typeof rec === "object" && rec.total_accuracy !== undefined && rec.total_accuracy !== null && rec.total_accuracy !== "";
+    });
+
+    const worstSubjects = SUBJECT_DEFINITIONS.map(subj => {
+      const key = "sub_" + String(subj.id).padStart(2, "0");
+      let sum = 0;
+      validRounds.forEach(r => {
+        sum += Number(records[r]?.[key] || 0);
+      });
+      const avg = validRounds.length > 0 ? Math.round((sum / validRounds.length) * 10) / 10 : 0;
+      return { id: subj.id, name: subj.name, avg };
+    })
+      .sort((a, b) => a.avg - b.avg || a.id - b.id)
+      .slice(0, 5);
+
     const safeAcc = avgAcc !== null ? `${escapeHTML(String(avgAcc))}%` : "--%";
-    const msgHtml = avgAcc !== null && avgAcc >= 80
-      ? `🎉 全14回完了！どうかご武運を！<br>（平均正答率 ${safeAcc}）`
-      : `🔥 全14回完了！まだ伸びしろアリ！<br>（平均正答率 ${safeAcc}）`;
-    listEl.innerHTML = `<div style="font-size:0.85rem; color:#2c3e50; text-align:center; padding:14px; background:#fefaf0; border-radius:10px; font-weight:bold; line-height:1.6;">${msgHtml}</div>`;
+    const itemsHtml = worstSubjects.map((item, idx) => `
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:#fff; border:1px solid #ffe3d1; border-radius:8px; font-size:0.82rem;">
+        <span><b>${idx + 1}位</b> ${escapeHTML(item.name)}</span>
+        <span style="font-weight:bold; color:#c0392b;">${escapeHTML(String(item.avg))}%</span>
+      </div>
+    `).join("");
+
+    listEl.innerHTML = `
+      <div style="background:#fefaf0; border:1px solid #ffe3d1; border-radius:10px; padding:12px;">
+        <div style="font-size:0.8rem; color:#7f8c8d; text-align:center; margin-bottom:8px;">
+          全体平均正答率: <b style="color:#d35400;">${safeAcc}</b>
+        </div>
+        <div style="font-size:0.85rem; font-weight:bold; color:#c0392b; margin-bottom:8px;">
+          📉 正答率ワースト5（科目別平均）
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          ${itemsHtml}
+        </div>
+      </div>
+    `;
   } else {
     if (subEl) subEl.textContent = "タップすると「回答入力」タブへ移動し、該当回を開きます。";
     unsubmitted.forEach(round => {
