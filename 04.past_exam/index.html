@@ -2258,7 +2258,7 @@ function openUnsubmittedModal() {
 
   if (unsubmitted.length === 0) {
     const avgAcc = getCumulativeAccuracyPercent();
-    if (subEl) subEl.textContent = "全14回分の提出が完了しています。";
+    if (subEl) subEl.textContent = "全14回分の提出が完了しています。復習の優先順位を確認しましょう。";
 
     const records = studentDashboardData?.latest_exam_records || {};
     const validRounds = Object.keys(records).filter(r => {
@@ -2276,29 +2276,77 @@ function openUnsubmittedModal() {
       return { id: subj.id, name: subj.name, avg };
     })
       .sort((a, b) => a.avg - b.avg || a.id - b.id)
-      .slice(0, 5);
+      .slice(0, 3);
+
+    const worstRounds = validRounds
+      .map(r => ({
+        round: r,
+        acc: Number(records[r]?.total_accuracy ?? 0)
+      }))
+      .sort((a, b) => a.acc - b.acc || Number(a.round) - Number(b.round))
+      .slice(0, 3);
 
     const safeAcc = avgAcc !== null ? `${escapeHTML(String(avgAcc))}%` : "--%";
-    const itemsHtml = worstSubjects.map((item, idx) => `
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:#fff; border:1px solid #ffe3d1; border-radius:8px; font-size:0.82rem;">
-        <span><b>${idx + 1}位</b> ${escapeHTML(item.name)}</span>
+
+    const subjectItemsHtml = worstSubjects.map((item, idx) => `
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:#fff; border:1px solid #f5c6cb; border-radius:8px; font-size:0.82rem;">
+        <span><b style="color:#c0392b;">${idx + 1}位</b> ${escapeHTML(item.name)}</span>
         <span style="font-weight:bold; color:#c0392b;">${escapeHTML(String(item.avg))}%</span>
       </div>
     `).join("");
 
+    const roundItemsHtml = worstRounds.map((item, idx) => {
+      const safeRound = escapeHTML(String(item.round));
+      return `
+        <button type="button" class="worst-round-jump-btn" data-round="${safeRound}" style="display:flex; justify-content:space-between; align-items:center; width:100%; padding:8px 10px; background:#fff; border:1px solid #bee3f8; border-radius:8px; font-size:0.82rem; color:#2c3e50; cursor:pointer; box-sizing:border-box; text-align:left;">
+          <span><b style="color:#1d6fa5;">${idx + 1}位</b> 第${safeRound}回 国家試験</span>
+          <span style="font-weight:bold; color:#1d6fa5;">${escapeHTML(String(item.acc))}% ›</span>
+        </button>
+      `;
+    }).join("");
+
     listEl.innerHTML = `
-      <div style="background:#fefaf0; border:1px solid #ffe3d1; border-radius:10px; padding:12px;">
-        <div style="font-size:0.8rem; color:#7f8c8d; text-align:center; margin-bottom:8px;">
+      <div style="background:#fefaf0; border:1px solid #ffe3d1; border-radius:10px; padding:12px; display:flex; flex-direction:column; gap:12px;">
+        <div style="font-size:0.8rem; color:#7f8c8d; text-align:center;">
           全体平均正答率: <b style="color:#d35400;">${safeAcc}</b>
         </div>
-        <div style="font-size:0.85rem; font-weight:bold; color:#c0392b; margin-bottom:8px;">
-          📉 正答率ワースト5（科目別平均）
+
+        <div style="background:#fff5f5; border:1px solid #f5c6cb; border-radius:9px; padding:10px;">
+          <div style="font-size:0.82rem; font-weight:bold; color:#c0392b; margin-bottom:6px;">
+            📕 弱点科目ワースト3（科目別平均）
+          </div>
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            ${subjectItemsHtml}
+          </div>
         </div>
-        <div style="display:flex; flex-direction:column; gap:6px;">
-          ${itemsHtml}
+
+        <div style="background:#f0f7ff; border:1px solid #bee3f8; border-radius:9px; padding:10px;">
+          <div style="font-size:0.82rem; font-weight:bold; color:#1d6fa5; margin-bottom:6px;">
+            📘 要復習回ワースト3（タップで記録へ）
+          </div>
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            ${roundItemsHtml}
+          </div>
         </div>
       </div>
     `;
+
+    listEl.querySelectorAll(".worst-round-jump-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const round = btn.getAttribute("data-round");
+        if (!round) return;
+        currentExamRound = String(round);
+        syncExamRoundSelectors(currentExamRound);
+        document.querySelectorAll(".tab-btn").forEach(b => {
+          b.classList.toggle("active", b.getAttribute("data-tab") === "tab-review");
+        });
+        document.querySelectorAll(".screen-section").forEach(s => {
+          s.classList.toggle("active", s.id === "tab-review");
+        });
+        renderLatestResultSummary();
+        modal.style.display = "none";
+      });
+    });
   } else {
     if (subEl) subEl.textContent = "タップすると「回答入力」タブへ移動し、該当回を開きます。";
     unsubmitted.forEach(round => {
