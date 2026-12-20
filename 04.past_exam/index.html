@@ -540,7 +540,13 @@ h1 {
   border-color: #74b9ff;
   color: #1d6fa5;
 }
+.unsubmitted-indicator-text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.4;
+}
 .unsubmitted-indicator-action {
+  flex-shrink: 0;
   font-size: 0.72rem;
   white-space: nowrap;
   opacity: 0.9;
@@ -1169,7 +1175,7 @@ function verifyAuth(serialCode, isAuto) {
       // 認可成功時のみ認証画面を隠し、メインアプリ画面を開示（表示文字列もエスケープ適用）
       document.getElementById("auth-section").style.display = "none";
       document.getElementById("main-content").style.display = "block";
-      document.getElementById("user-display-code").innerText = serialCode;
+      document.getElementById("user-display-code").textContent = serialCode;
 
       try {
         renderUnsubmittedIndicator();
@@ -1438,7 +1444,10 @@ function submitExamData() {
     headers: { "Content-Type": "text/plain" },
     body: JSON.stringify(payload)
   })
-  .then(res => res.json())
+  .then(res => {
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  })
   .then(data => {
     // 🎉 送信完了時にメーターを100%にする
     clearInterval(progressTimer);
@@ -1553,7 +1562,10 @@ function renderDashboardCharts() {
   if (!studentDashboardData) return;
 
   const records = studentDashboardData.latest_exam_records || {};
-  const submittedRounds = Object.keys(records);
+  const submittedRounds = Object.keys(records).filter(r => {
+    const rec = records[r];
+    return rec && typeof rec === "object" && rec.total_accuracy !== undefined && rec.total_accuracy !== null && rec.total_accuracy !== "";
+  });
 
   const titleEl = document.getElementById("dashboard-radar-title");
   
@@ -2101,7 +2113,10 @@ function deleteExamRecordAction(examRound) {
       exam_round: examRound
     })
   })
-  .then(res => res.json())
+  .then(res => {
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  })
   .then(data => {
     clearInterval(progressTimer);
     if (progressBar) progressBar.style.width = "100%";
@@ -2223,11 +2238,11 @@ function renderUnsubmittedIndicator() {
   const avgAcc = getCumulativeAccuracyPercent();
   if (avgAcc !== null && avgAcc >= 80) {
     indicator.classList.add("completed-high");
-    textEl.textContent = `全${totalCount}回完了🎉（平均正答率 ${avgAcc}%・合格圏内！）`;
+    textEl.innerHTML = `全${totalCount}回完了🎉<br>（平均正答率 ${escapeHTML(String(avgAcc))}%・合格圏内！）`;
   } else {
     indicator.classList.add("completed-growth");
-    const accLabel = avgAcc !== null ? `平均正答率 ${avgAcc}%` : "集計中";
-    textEl.textContent = `全${totalCount}回完了！まだ伸びしろアリ🔥（${accLabel}）`;
+    const accLabel = avgAcc !== null ? `平均正答率 ${escapeHTML(String(avgAcc))}%` : "集計中";
+    textEl.innerHTML = `全${totalCount}回完了！まだ伸びしろアリ🔥<br>（${accLabel}）`;
   }
   if (actionEl) actionEl.textContent = "確認 ›";
 }
@@ -2244,10 +2259,11 @@ function openUnsubmittedModal() {
   if (unsubmitted.length === 0) {
     const avgAcc = getCumulativeAccuracyPercent();
     if (subEl) subEl.textContent = "全14回分の提出が完了しています。";
-    const msg = avgAcc !== null && avgAcc >= 80
-      ? `🎉 全14回完了！どうかご武運を！（平均正答率 ${avgAcc}%）`
-      : `🔥 全14回完了！まだ伸びしろアリ！（平均正答率 ${avgAcc !== null ? avgAcc + '%' : '--%'}）。`;
-    listEl.innerHTML = `<div style="font-size:0.85rem; color:#2c3e50; text-align:center; padding:14px; background:#fefaf0; border-radius:10px; font-weight:bold;">${escapeHTML(msg)}</div>`;
+    const safeAcc = avgAcc !== null ? `${escapeHTML(String(avgAcc))}%` : "--%";
+    const msgHtml = avgAcc !== null && avgAcc >= 80
+      ? `🎉 全14回完了！どうかご武運を！<br>（平均正答率 ${safeAcc}）`
+      : `🔥 全14回完了！まだ伸びしろアリ！<br>（平均正答率 ${safeAcc}）`;
+    listEl.innerHTML = `<div style="font-size:0.85rem; color:#2c3e50; text-align:center; padding:14px; background:#fefaf0; border-radius:10px; font-weight:bold; line-height:1.6;">${msgHtml}</div>`;
   } else {
     if (subEl) subEl.textContent = "タップすると「回答入力」タブへ移動し、該当回を開きます。";
     unsubmitted.forEach(round => {
