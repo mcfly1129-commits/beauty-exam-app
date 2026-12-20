@@ -638,6 +638,9 @@ h1 {
 
     <!-- VIEW 1: 学生一覧テーブル（スマホ最適化 ＆ ページネーション） -->
     <div id="view-students-container">
+      <div style="display:flex; justify-content:flex-end; align-items:center; margin-bottom:8px;">
+        <button type="button" id="btn-export-students-csv" class="together-csv-btn">📥 CSV出力</button>
+      </div>
       <div class="table-wrapper">
         <table class="student-table">
           <thead>
@@ -1485,9 +1488,14 @@ if (togetherRoundSelectEl) {
 togetherRoundSelectEl.addEventListener("change", (e) => syncAllRoundSelectors(e.target.value));
 }
 
+const exportStudentsCsvBtn = document.getElementById("btn-export-students-csv");
+if (exportStudentsCsvBtn) {
+  exportStudentsCsvBtn.addEventListener("click", handleExportStudentsCsv);
+}
+
 const exportTogetherCsvBtn = document.getElementById("btn-export-together-csv");
 if (exportTogetherCsvBtn) {
-exportTogetherCsvBtn.addEventListener("click", handleExportTogetherCsv);
+  exportTogetherCsvBtn.addEventListener("click", handleExportTogetherCsv);
 }
 
 const statsTopSelectEl = document.getElementById("statistics-round-select-top");
@@ -1921,25 +1929,22 @@ function renderSummaryBadges() {
 // ==========================================
 // 5. 学生一覧テーブル ＆ ページネーション
 // ==========================================
-function renderStudentTable() {
-  const tbody = document.getElementById("student-table-body");
-  tbody.innerHTML = "";
+// 現在のフィルタ条件・並び替えを適用した学生一覧を返す（画面表示・CSV出力で共通利用）
+function getFilteredSortedStudents() {
+  if (!teacherDataStore || !Array.isArray(teacherDataStore.students)) return [];
 
-  if (!teacherDataStore || !teacherDataStore.students) return;
+  const selectedSchool = document.getElementById("filter-school")?.value || "";
+  const selectedClass = document.getElementById("filter-class")?.value || "";
+  const selectedStatus = document.getElementById("filter-status")?.value || "";
+  const searchKey = (document.getElementById("input-search-student")?.value || "").trim().toLowerCase();
+  const sortKey = document.getElementById("sort-key")?.value || "time-desc";
 
-  const selectedSchool = document.getElementById("filter-school").value;
-  const selectedClass = document.getElementById("filter-class").value;
-  const selectedStatus = document.getElementById("filter-status").value;
-  const searchKey = document.getElementById("input-search-student").value.trim().toLowerCase();
-  const sortKey = document.getElementById("sort-key").value;
-
-  // ⭕ 改善点: 比較基準回（selectedRound）による生徒の除外を行わない
-  let filtered = teacherDataStore.students.filter(s => {
+  const filtered = teacherDataStore.students.filter(s => {
     if (!s.serialCode || s.serialCode.trim() === "") return false;
 
     if (selectedSchool && s.schoolName !== selectedSchool) return false;
     if (selectedClass && s.className !== selectedClass) return false;
-    
+
     if (selectedStatus) {
       const statusCode = getAlertStatusCode(s);
       if (selectedStatus !== statusCode) return false;
@@ -1953,7 +1958,6 @@ function renderStudentTable() {
     return true;
   });
 
-  // （中略：ソート・ページネーション処理はそのまま）
   filtered.sort((a, b) => {
     const statsA = calculateTotalStats(a);
     const statsB = calculateTotalStats(b);
@@ -1971,7 +1975,7 @@ function renderStudentTable() {
     } else if (sortKey === "total-accuracy-asc") {
       return statsA.overallAccuracy - statsB.overallAccuracy;
     } else if (sortKey === "important-review-desc") {
-      const countA = getImportantReviewCount(a); // 工程3で追加（未受験は null）
+      const countA = getImportantReviewCount(a);
       const countB = getImportantReviewCount(b);
       if (countA === null && countB === null) return 0;
       if (countA === null) return 1;
@@ -1987,6 +1991,17 @@ function renderStudentTable() {
     }
     return 0;
   });
+
+  return filtered;
+}
+
+function renderStudentTable() {
+  const tbody = document.getElementById("student-table-body");
+  tbody.innerHTML = "";
+
+  if (!teacherDataStore || !teacherDataStore.students) return;
+
+  const filtered = getFilteredSortedStudents();
 
   const totalStudentsCount = filtered.length;
   const totalPages = Math.ceil(totalStudentsCount / PAGE_SIZE) || 1;
@@ -2853,6 +2868,174 @@ function handleExportStudentReviewCsv() {
 
   const csvContent = buildStudentReviewCsvContent(items);
   const filename = buildStudentReviewCsvFilename(student.serialCode);
+  downloadCsvFile(csvContent, filename);
+}
+
+// HTMLタグを除去してランク表記のテキスト（例: S (合格圏内)）だけを取得
+function getPlainRankLabel(accuracy) {
+  return String(getRankLabel(accuracy)).replace(/<[^>]*>/g, "").trim();
+}
+
+// 最終送信日を YYYY/MM/DD 形式に整形
+function formatDateOnly(ts) {
+  if (!ts) return "";
+  const formatted = formatDisplayTime(ts);
+  if (formatted === "未提出") return "";
+  return formatted.split(" ")[0];
+}
+
+// 指導ステータスをCSV用ラベルに変換
+function getAlertStatusLabel(student) {
+  const code = getAlertStatusCode(student);
+  if (code === "alert-red") {
+    return student.lastSubmitTime ? "未送信・停滞" : "未送信";
+  }
+  if (code === "alert-yellow") return "注意";
+  return "順調";
+}
+
+// 各回の正答率を取得（rec.totalAccuracy を優先し、欠損時は totalScore / 55 で算出）
+function getRoundAccuracyValue(student, round) {
+  const rec = pickLatestExamRecord(student.examRecords?.[round]);
+  if (!rec) return null;
+
+  if (rec.totalAccuracy !== undefined && rec.totalAccuracy !== null && rec.totalAccuracy !== "") {
+    const acc = Number(rec.totalAccuracy);
+    if (Number.isFinite(acc)) return Math.round(acc * 10) / 10;
+  }
+  if (rec.totalScore !== undefined && rec.totalScore !== null && rec.totalScore !== "") {
+    const score = Number(rec.totalScore);
+    if (Number.isFinite(score)) return Math.round((score / 55) * 1000) / 10;
+  }
+  return null;
+}
+
+// 学生一覧CSV文字列を生成（ヘッダー＋対象学生＋平均行＋中央値行）
+function buildStudentsListCsvContent(students) {
+  const rounds = [];
+  for (let r = 54; r >= 41; r--) rounds.push(String(r));
+
+  const headers = [
+    "シリアルコード",
+    "学校名",
+    "区分(クラス)",
+    "識別情報",
+    "指導ステータス",
+    "最終送信日",
+    "実施回数",
+    "重要復習問題数",
+    "総合正答率",
+    "総合ランク",
+    ...rounds.map(r => `第${r}回`)
+  ];
+
+  // 数値列の集計用バケット（実施回数 / 重要復習問題数 / 総合正答率 / 第54回〜第41回）
+  const numericBuckets = {
+    roundsCount: [],
+    reviewCount: [],
+    overallAcc: [],
+    byRound: {}
+  };
+  rounds.forEach(r => { numericBuckets.byRound[r] = []; });
+
+  const lines = [headers.map(escapeCsvCell).join(",")];
+
+  students.forEach(s => {
+    const stats = calculateTotalStats(s);
+    const roundsCount = Number(s.submittedRoundsCount) || 0;
+    const reviewCount = getImportantReviewCount(s);
+    const hasSubmitted = roundsCount > 0;
+
+    numericBuckets.roundsCount.push(roundsCount);
+    if (reviewCount !== null && Number.isFinite(reviewCount)) {
+      numericBuckets.reviewCount.push(reviewCount);
+    }
+    if (hasSubmitted && Number.isFinite(stats.overallAccuracy)) {
+      numericBuckets.overallAcc.push(stats.overallAccuracy);
+    }
+
+    const roundCells = rounds.map(r => {
+      const val = getRoundAccuracyValue(s, r);
+      if (val === null) return "";
+      numericBuckets.byRound[r].push(val);
+      return val;
+    });
+
+    const row = [
+      s.serialCode || "",
+      s.schoolName || "",
+      s.className && String(s.className).trim() !== "" ? s.className : "-",
+      s.studentNumber || "",
+      getAlertStatusLabel(s),
+      formatDateOnly(s.lastSubmitTime),
+      roundsCount,
+      reviewCount !== null ? reviewCount : "",
+      hasSubmitted ? stats.overallAccuracy : "",
+      hasSubmitted ? getPlainRankLabel(stats.overallAccuracy) : "",
+      ...roundCells
+    ];
+
+    lines.push(row.map(escapeCsvCell).join(","));
+  });
+
+  // 平均・中央値行（0件の列は空欄）
+  const meanOrEmpty = (arr) => arr.length > 0 ? calculateMean(arr) : "";
+  const medianOrEmpty = (arr) => arr.length > 0 ? calculateMedian(arr) : "";
+
+  const meanRow = [
+    "平均", "", "", "", "", "",
+    meanOrEmpty(numericBuckets.roundsCount),
+    meanOrEmpty(numericBuckets.reviewCount),
+    meanOrEmpty(numericBuckets.overallAcc),
+    "",
+    ...rounds.map(r => meanOrEmpty(numericBuckets.byRound[r]))
+  ];
+  const medianRow = [
+    "中央値", "", "", "", "", "",
+    medianOrEmpty(numericBuckets.roundsCount),
+    medianOrEmpty(numericBuckets.reviewCount),
+    medianOrEmpty(numericBuckets.overallAcc),
+    "",
+    ...rounds.map(r => medianOrEmpty(numericBuckets.byRound[r]))
+  ];
+
+  lines.push(meanRow.map(escapeCsvCell).join(","));
+  lines.push(medianRow.map(escapeCsvCell).join(","));
+
+  return "\uFEFF" + lines.join("\r\n");
+}
+
+function buildStudentsListCsvFilename() {
+  const selectedSchool = (document.getElementById("filter-school")?.value || "").trim();
+  const selectedClass = (document.getElementById("filter-class")?.value || "").trim();
+
+  const parts = ["学生一覧"];
+  if (selectedSchool) parts.push(selectedSchool);
+  if (selectedClass) parts.push(selectedClass);
+
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  parts.push(`${y}${m}${d}`);
+
+  return parts.join("_").replace(/[\\/:*?"<>|]/g, "_") + ".csv";
+}
+
+function handleExportStudentsCsv() {
+  if (!teacherDataStore || !Array.isArray(teacherDataStore.students)) {
+    alert("出力対象の学生データが読み込まれていません。");
+    return;
+  }
+
+  const targetStudents = getFilteredSortedStudents();
+  if (targetStudents.length === 0) {
+    alert("現在の条件に一致する学生がいないため、CSV出力を中止しました。");
+    return;
+  }
+
+  const csvContent = buildStudentsListCsvContent(targetStudents);
+  const filename = buildStudentsListCsvFilename();
   downloadCsvFile(csvContent, filename);
 }
 
