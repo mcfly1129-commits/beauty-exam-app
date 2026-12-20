@@ -163,9 +163,10 @@ body {
 /* 未実施過去問インジケータ＆モーダル */
 .unsubmitted-indicator {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   padding: 10px 14px;
   margin-bottom: 12px;
   border-radius: 10px;
@@ -176,6 +177,9 @@ body {
   font-weight: bold;
   cursor: pointer;
   box-sizing: border-box;
+}
+.unsubmitted-indicator:not(.completed-high):not(.completed-growth) {
+  justify-content: space-between;
 }
 .unsubmitted-indicator.completed-high {
   border-color: #2ecc71;
@@ -188,7 +192,6 @@ body {
   color: #0369a1;
 }
 #unsubmitted-indicator-text {
-  flex: 1;
   min-width: 0;
   line-height: 1.45;
   overflow-wrap: anywhere;
@@ -199,20 +202,13 @@ body {
   font-weight: 600;
 }
 .unsubmitted-indicator-action {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   white-space: nowrap;
   flex-shrink: 0;
-}
-
-@media (max-width: 420px) {
-  .unsubmitted-indicator {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
-  }
-  .unsubmitted-indicator-action {
-    align-self: flex-end;
-  }
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid currentColor;
 }
 .unsubmitted-round-list {
   display: flex;
