@@ -439,27 +439,21 @@ h1 {
   background-color: #ffffff;
 }
 
-/* --- 📜 モーダル共通スタイル (追加) --- */
 .modal-overlay {
   display: none;
   position: fixed;
-  top: 0; left: 0;
-  width: 100%; height: 100%;
-  background: rgba(0, 0, 0, 0.5);
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
   z-index: 1000;
   justify-content: center;
   align-items: center;
+  padding: 16px;
 }
 
+/* --- 📜 モーダル共通スタイル（重複整理・最大幅/高さは確認モーダル基準に統一） --- */
 .modal-content {
-  background: white;
-  padding: 20px;
-  border-radius: 16px;
-  width: 90%;
-  max-width: 400px;
-  max-height: 75vh;
-  overflow-y: auto;
-  box-sizing: border-box;
+  max-width: 440px;
+  max-height: 85vh;
   box-shadow: 0 4px 20px rgba(0,0,0,0.15);
   text-align: left;
 }
@@ -1181,7 +1175,7 @@ function verifyAuth(serialCode, isAuto) {
 
 function showAuthMsg(msg, color="#e74c3c") {
   const el = document.getElementById("auth-msg");
-  el.innerText = msg;
+  el.textContent = msg;
   el.style.color = color;
   el.style.display = "block";
 }
@@ -1454,18 +1448,19 @@ function submitExamData() {
         }
         if (data.group_data) studentDashboardData.group_data = data.group_data;
 
-        let wrongQsStr = Array.isArray(data.scoring.wrong_questions)
-          ? data.scoring.wrong_questions.join(",")
-          : (data.scoring.wrong_questions || "");
+        const scoring = data.scoring || {};
+        let wrongQsStr = Array.isArray(scoring.wrong_questions)
+          ? scoring.wrong_questions.join(",")
+          : (scoring.wrong_questions || "");
 
         const nowIso = new Date().toISOString();
         studentDashboardData.latest_exam_records[currentExamRound] = {
-          total_score: data.scoring.total_score,
-          total_accuracy: data.scoring.total_accuracy,
+          total_score: scoring.total_score,
+          total_accuracy: scoring.total_accuracy,
           wrong_questions: wrongQsStr,
-          pdf_url: data.scoring.pdf_url || "",
+          pdf_url: scoring.pdf_url || "",
           timestamp: nowIso,
-          ...(data.scoring.subject_accuracies || {})
+          ...(scoring.subject_accuracies || {})
         };
 
         if (!studentDashboardData.submitted_rounds.includes(currentExamRound)) {
@@ -1473,12 +1468,13 @@ function submitExamData() {
         }
 
         const existingLogIdx = studentDashboardData.history_log.findIndex(h => String(h.exam_round) === String(currentExamRound));
-        const newLogItem = { exam_round: currentExamRound, total_accuracy: data.scoring.total_accuracy, total_score: data.scoring.total_score, timestamp: nowIso };
+        const newLogItem = { exam_round: currentExamRound, total_accuracy: scoring.total_accuracy, total_score: scoring.total_score, timestamp: nowIso };
         if (existingLogIdx !== -1) {
           studentDashboardData.history_log[existingLogIdx] = newLogItem;
         } else {
           studentDashboardData.history_log.push(newLogItem);
         }
+        studentDashboardData.history_log.sort((a, b) => Number(a.exam_round) - Number(b.exam_round));
 
         // タブ切替と再描画（対象回のセレクタ状態も明示同期）
         syncExamRoundSelectors(currentExamRound);
@@ -1495,7 +1491,7 @@ function submitExamData() {
         loadStudentDashboard();
 
         const wrongCount = wrongQsStr ? wrongQsStr.split(",").filter(Boolean).length : 0;
-        alert(`🎉 回答の送信・データ更新が完了しました！\n\n・対象: 第${currentExamRound}回\n・総合得点: ${data.scoring.total_score} / 55 点 (${data.scoring.total_accuracy}%)\n・間違えた問題: ${wrongCount} 問`);
+        alert(`🎉 回答の送信・データ更新が完了しました！\n\n・対象: 第${currentExamRound}回\n・総合得点: ${scoring.total_score ?? "--"} / 55 点 (${scoring.total_accuracy ?? "--"}%)\n・間違えた問題: ${wrongCount} 問`);
       } else {
         alert("送信エラー: " + (data.message || "エラーが発生しました。"));
       }
@@ -2305,14 +2301,14 @@ function getUnsubmittedRounds() {
 
 function getCumulativeAccuracyPercent() {
   const records = studentDashboardData?.latest_exam_records || {};
-  const keys = Object.keys(records);
-  if (keys.length === 0) return null;
+  const validRounds = getValidSubmittedRounds(records);
+  if (validRounds.length === 0) return null;
 
   let sum = 0;
   let count = 0;
-  keys.forEach(round => {
+  validRounds.forEach(round => {
     const acc = Number(records[round]?.total_accuracy);
-    if (!isNaN(acc)) {
+    if (!Number.isNaN(acc)) {
       sum += acc;
       count++;
     }
