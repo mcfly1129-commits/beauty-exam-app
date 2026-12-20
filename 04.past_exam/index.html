@@ -509,6 +509,72 @@ h1 {
 }
 .modal-close-btn:hover { background: #ff7675; }
 
+/* 📌 未実施過去問インジケータ（4タブ直上） */
+.unsubmitted-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  margin-bottom: 10px;
+  background: #fef5ed;
+  border: 1px solid #fab1a0;
+  border-radius: 10px;
+  font-size: 0.78rem;
+  font-weight: bold;
+  color: #d35400;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.unsubmitted-indicator:hover {
+  background: #fdebe0;
+}
+.unsubmitted-indicator.completed-high {
+  background: #f0fff4;
+  border-color: #2ecc71;
+  color: #1e8449;
+}
+.unsubmitted-indicator.completed-growth {
+  background: #f0f7ff;
+  border-color: #74b9ff;
+  color: #1d6fa5;
+}
+.unsubmitted-indicator-action {
+  font-size: 0.72rem;
+  white-space: nowrap;
+  opacity: 0.9;
+}
+
+/* 📋 未実施回一覧モーダル内アイテム */
+.unsubmitted-round-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 11px 14px;
+  background: #ffffff;
+  border: 1px solid #ffe3d1;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: bold;
+  color: #2c3e50;
+  cursor: pointer;
+  box-sizing: border-box;
+  text-align: left;
+  transition: transform 0.12s, background-color 0.15s, border-color 0.15s;
+}
+.unsubmitted-round-item:hover {
+  background: #fef5ed;
+  border-color: var(--primary-color);
+  transform: translateY(-1px);
+}
+.unsubmitted-round-go {
+  font-size: 0.75rem;
+  color: #d35400;
+  white-space: nowrap;
+}
+
 </style>
 </head>
 <body>
@@ -544,6 +610,12 @@ h1 {
         <button id="btn-logout" style="background:#e4e7eb; border:none; padding:4px 8px; border-radius:4px; font-size:0.7rem; cursor:pointer;">ログ<br>アウト</button>
       </div>
     </div>
+
+<!-- 📌 未実施過去問インジケータ（4タブ直上） -->
+<div id="unsubmitted-indicator" class="unsubmitted-indicator" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="unsubmitted-modal">
+  <span id="unsubmitted-indicator-text">未実施: 集計中...</span>
+  <span class="unsubmitted-indicator-action">一覧を見る ›</span>
+</div>    
 
 <!-- ========================================== -->
 <!-- 1. タブメニュー（ボタン順序の変更） -->
@@ -846,6 +918,18 @@ h1 {
 </div>
 </div>
 
+<!-- 📋 未実施の過去問一覧モーダル -->
+<div id="unsubmitted-modal" class="modal-overlay modal-close-trigger" data-modal-id="unsubmitted-modal" role="dialog" aria-modal="true" aria-labelledby="unsubmitted-modal-title">
+  <div class="modal-content">
+    <div id="unsubmitted-modal-title" class="modal-title" style="color:#d35400;">📋 未実施の過去問一覧</div>
+    <p id="unsubmitted-modal-sub" style="font-size:0.75rem; color:#7f8c8d; text-align:center; margin:0 0 12px 0;">
+      タップすると「回答入力」タブへ移動し、該当回を開きます。
+    </p>
+    <div id="unsubmitted-round-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+    <button type="button" class="modal-close-btn modal-close-trigger" data-modal-id="unsubmitted-modal">閉じる</button>
+  </div>
+</div>
+
 <script>
 // 🔒 XSS対策：文字コードを安全に無害化（エスケープ）する共通関数
 function escapeHTML(str) {
@@ -1033,6 +1117,28 @@ if (subjectFilterSelect) {
   document.getElementById("btn-close-history-reset").addEventListener("click", () => {
     document.getElementById("history-reset-modal").style.display = "none";
   });
+
+  // 📋 未実施過去問インジケータ＆モーダルイベント
+  const unsubmittedIndicator = document.getElementById("unsubmitted-indicator");
+  if (unsubmittedIndicator) {
+    unsubmittedIndicator.addEventListener("click", openUnsubmittedModal);
+    unsubmittedIndicator.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openUnsubmittedModal();
+      }
+    });
+  }
+
+  const unsubmittedList = document.getElementById("unsubmitted-round-list");
+  if (unsubmittedList) {
+    unsubmittedList.addEventListener("click", (e) => {
+      const btn = e.target.closest(".unsubmitted-round-item");
+      if (!btn) return;
+      const round = btn.getAttribute("data-round");
+      if (round) jumpToInputRound(round);
+    });
+  }
 }
 
 // ==========================================
@@ -1066,6 +1172,7 @@ function verifyAuth(serialCode, isAuto) {
       document.getElementById("user-display-code").innerText = serialCode;
 
       try {
+        renderUnsubmittedIndicator();
         loadStudentDashboard();
         loadDraftAnswers();
       } catch (err) {
@@ -1120,7 +1227,8 @@ function loadStudentDashboard() {
 
 if (data.status === "success") {
   studentDashboardData = data;
-  // 🔒 画面の全コンポーネント（復習・サマリー・分析グラフ）を一括再描画
+  // 🔒 画面の全コンポーネント（未実施表示・復習・サマリー・分析グラフ）を一括再描画
+  renderUnsubmittedIndicator();
   renderReviewPickups();
   renderLatestResultSummary();
   renderDashboardCharts();
@@ -1385,6 +1493,7 @@ function submitExamData() {
         document.querySelector('.tab-btn[data-tab="tab-review"]')?.classList.add("active");
         document.getElementById("tab-review")?.classList.add("active");
 
+        renderUnsubmittedIndicator();
         renderLatestResultSummary();
         renderReviewPickups();
         renderDashboardCharts();
@@ -2020,6 +2129,7 @@ if (data.status === "success") {
 
   // 3. モーダルを閉じ、全画面（分析グラフ・サマリー・復習）を即座に再描画
   document.getElementById("history-reset-modal").style.display = "none";
+  renderUnsubmittedIndicator();
   renderLatestResultSummary();
   renderReviewPickups();
   renderDashboardCharts();
@@ -2039,6 +2149,146 @@ if (data.status === "success") {
     console.error(err);
     alert("通信エラーが発生しました。");
   });
+}
+
+// ==========================================
+// 📋 未実施過去問の算出・インジケータ・一覧モーダル制御
+// ==========================================
+const ALL_EXAM_ROUNDS_DESC = Array.from({ length: 14 }, (_, i) => String(54 - i)); // 54〜41
+
+function getSubmittedRoundSet() {
+  const submitted = new Set();
+  if (!studentDashboardData) return submitted;
+
+  (studentDashboardData.submitted_rounds || []).forEach(r => {
+    const num = parseInt(String(r).trim(), 10);
+    if (!isNaN(num)) submitted.add(String(num));
+  });
+
+  const records = studentDashboardData.latest_exam_records || {};
+  Object.keys(records).forEach(r => {
+    const num = parseInt(String(r).trim(), 10);
+    if (!isNaN(num)) submitted.add(String(num));
+  });
+
+  return submitted;
+}
+
+function getUnsubmittedRounds() {
+  const submittedSet = getSubmittedRoundSet();
+  return ALL_EXAM_ROUNDS_DESC.filter(round => !submittedSet.has(round));
+}
+
+function getCumulativeAccuracyPercent() {
+  const records = studentDashboardData?.latest_exam_records || {};
+  const keys = Object.keys(records);
+  if (keys.length === 0) return null;
+
+  let sum = 0;
+  let count = 0;
+  keys.forEach(round => {
+    const acc = Number(records[round]?.total_accuracy);
+    if (!isNaN(acc)) {
+      sum += acc;
+      count++;
+    }
+  });
+  return count > 0 ? Math.round((sum / count) * 10) / 10 : null;
+}
+
+function renderUnsubmittedIndicator() {
+  const indicator = document.getElementById("unsubmitted-indicator");
+  const textEl = document.getElementById("unsubmitted-indicator-text");
+  const actionEl = indicator?.querySelector(".unsubmitted-indicator-action");
+  if (!indicator || !textEl) return;
+
+  indicator.classList.remove("completed-high", "completed-growth");
+
+  if (!studentDashboardData) {
+    textEl.textContent = "未実施: 集計中...";
+    if (actionEl) actionEl.textContent = "一覧を見る ›";
+    return;
+  }
+
+  const unsubmitted = getUnsubmittedRounds();
+  const totalCount = ALL_EXAM_ROUNDS_DESC.length;
+
+  if (unsubmitted.length > 0) {
+    textEl.textContent = `未実施: ${unsubmitted.length} / ${totalCount}回分`;
+    if (actionEl) actionEl.textContent = "一覧を見る ›";
+    return;
+  }
+
+  // 全14回完了時：合算（平均）正答率80%以上で分岐
+  const avgAcc = getCumulativeAccuracyPercent();
+  if (avgAcc !== null && avgAcc >= 80) {
+    indicator.classList.add("completed-high");
+    textEl.textContent = `全${totalCount}回完了🎉（平均正答率 ${avgAcc}%・合格圏内！）`;
+  } else {
+    indicator.classList.add("completed-growth");
+    const accLabel = avgAcc !== null ? `平均正答率 ${avgAcc}%` : "集計中";
+    textEl.textContent = `全${totalCount}回完了！まだ伸びしろアリ🔥（${accLabel}）`;
+  }
+  if (actionEl) actionEl.textContent = "確認 ›";
+}
+
+function openUnsubmittedModal() {
+  const modal = document.getElementById("unsubmitted-modal");
+  const listEl = document.getElementById("unsubmitted-round-list");
+  const subEl = document.getElementById("unsubmitted-modal-sub");
+  if (!modal || !listEl) return;
+
+  const unsubmitted = getUnsubmittedRounds();
+  listEl.innerHTML = "";
+
+  if (unsubmitted.length === 0) {
+    const avgAcc = getCumulativeAccuracyPercent();
+    if (subEl) subEl.textContent = "全14回分の提出が完了しています。";
+    const msg = avgAcc !== null && avgAcc >= 80
+      ? `🎉 全14回完了おめでとうございます！（平均正答率 ${avgAcc}%）`
+      : `🔥 全14回完了！ここからが本番、まだ伸びしろアリです（平均正答率 ${avgAcc !== null ? avgAcc + '%' : '--%'}）。`;
+    listEl.innerHTML = `<div style="font-size:0.85rem; color:#2c3e50; text-align:center; padding:14px; background:#fefaf0; border-radius:10px; font-weight:bold;">${escapeHTML(msg)}</div>`;
+  } else {
+    if (subEl) subEl.textContent = "タップすると「回答入力」タブへ移動し、該当回を開きます。";
+    unsubmitted.forEach(round => {
+      const safeRound = escapeHTML(String(round));
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "unsubmitted-round-item";
+      btn.setAttribute("data-round", safeRound);
+      btn.innerHTML = `<span>第${safeRound}回 国家試験</span><span class="unsubmitted-round-go">回答入力へ ›</span>`;
+      listEl.appendChild(btn);
+    });
+  }
+
+  modal.style.display = "flex";
+}
+
+function jumpToInputRound(round) {
+  currentExamRound = String(round);
+  syncExamRoundSelectors(currentExamRound);
+
+  document.querySelectorAll(".tab-btn").forEach(b => {
+    b.classList.toggle("active", b.getAttribute("data-tab") === "tab-input");
+  });
+  document.querySelectorAll(".screen-section").forEach(s => {
+    s.classList.toggle("active", s.id === "tab-input");
+  });
+
+  if (currentSerialCode) {
+    loadDraftAnswers();
+  }
+
+  const modal = document.getElementById("unsubmitted-modal");
+  if (modal) modal.style.display = "none";
+
+  // おすすめの遷移後スクロール位置：入力対象セレクタが視界に入る位置へスムーズ移動
+  const targetCard = document.querySelector("#tab-input .exam-select-card");
+  if (targetCard) {
+    targetCard.scrollIntoView({ behavior: "smooth", block: "start" });
+  } else {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 }
 
 </script>
