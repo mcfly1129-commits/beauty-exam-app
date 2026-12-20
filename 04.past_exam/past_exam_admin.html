@@ -2974,29 +2974,107 @@ function buildStudentsListCsvContent(students) {
     lines.push(row.map(escapeCsvCell).join(","));
   });
 
-  // 平均・中央値行（0件の列は空欄）
+  // 母集団（シリアルコードありの全校対象）の集計バケットを構築
+  const popStudents = (Array.isArray(teacherDataStore?.students) ? teacherDataStore.students : [])
+    .filter(s => s && s.serialCode && String(s.serialCode).trim() !== "");
+
+  const buildBuckets = (list) => {
+    const buckets = {
+      roundsCount: [],
+      reviewCount: [],
+      overallAcc: [],
+      byRound: {}
+    };
+    rounds.forEach(r => { buckets.byRound[r] = []; });
+
+    list.forEach(s => {
+      const stats = calculateTotalStats(s);
+      const roundsCount = Number(s.submittedRoundsCount) || 0;
+      const reviewCount = getImportantReviewCount(s);
+      const hasSubmitted = roundsCount > 0;
+
+      buckets.roundsCount.push(roundsCount);
+      if (reviewCount !== null && Number.isFinite(reviewCount)) {
+        buckets.reviewCount.push(reviewCount);
+      }
+      if (hasSubmitted && Number.isFinite(stats.overallAccuracy)) {
+        buckets.overallAcc.push(stats.overallAccuracy);
+      }
+
+      rounds.forEach(r => {
+        const val = getRoundAccuracyValue(s, r);
+        if (val !== null) buckets.byRound[r].push(val);
+      });
+    });
+
+    return buckets;
+  };
+
+  const popBuckets = buildBuckets(popStudents);
   const meanOrEmpty = (arr) => arr.length > 0 ? calculateMean(arr) : "";
   const medianOrEmpty = (arr) => arr.length > 0 ? calculateMedian(arr) : "";
 
-  const meanRow = [
-    "平均", "", "", "",
+  const targetSubmittedCount = students.filter(s => (Number(s.submittedRoundsCount) || 0) > 0).length;
+  const popSubmittedCount = popStudents.filter(s => (Number(s.submittedRoundsCount) || 0) > 0).length;
+
+  const targetMeanRow = [
+    "対象集団平均", "", "", "",
     meanOrEmpty(numericBuckets.roundsCount),
     meanOrEmpty(numericBuckets.reviewCount),
     meanOrEmpty(numericBuckets.overallAcc),
     "",
     ...rounds.map(r => meanOrEmpty(numericBuckets.byRound[r]))
   ];
-  const medianRow = [
-    "中央値", "", "", "",
+  const targetMedianRow = [
+    "対象集団中央値", "", "", "",
     medianOrEmpty(numericBuckets.roundsCount),
     medianOrEmpty(numericBuckets.reviewCount),
     medianOrEmpty(numericBuckets.overallAcc),
     "",
     ...rounds.map(r => medianOrEmpty(numericBuckets.byRound[r]))
   ];
+  const targetSubmitCountRow = [
+    "対象集団提出数", "", "", "",
+    targetSubmittedCount,
+    numericBuckets.reviewCount.length,
+    targetSubmittedCount,
+    "",
+    ...rounds.map(r => numericBuckets.byRound[r].length)
+  ];
 
-  lines.push(meanRow.map(escapeCsvCell).join(","));
-  lines.push(medianRow.map(escapeCsvCell).join(","));
+  const popMeanRow = [
+    "母集団平均", "", "", "",
+    meanOrEmpty(popBuckets.roundsCount),
+    meanOrEmpty(popBuckets.reviewCount),
+    meanOrEmpty(popBuckets.overallAcc),
+    "",
+    ...rounds.map(r => meanOrEmpty(popBuckets.byRound[r]))
+  ];
+  const popMedianRow = [
+    "母集団中央値", "", "", "",
+    medianOrEmpty(popBuckets.roundsCount),
+    medianOrEmpty(popBuckets.reviewCount),
+    medianOrEmpty(popBuckets.overallAcc),
+    "",
+    ...rounds.map(r => medianOrEmpty(popBuckets.byRound[r]))
+  ];
+  const popSubmitCountRow = [
+    "母集団提出数", "", "", "",
+    popSubmittedCount,
+    popBuckets.reviewCount.length,
+    popSubmittedCount,
+    "",
+    ...rounds.map(r => popBuckets.byRound[r].length)
+  ];
+
+  [
+    targetMeanRow,
+    targetMedianRow,
+    targetSubmitCountRow,
+    popMeanRow,
+    popMedianRow,
+    popSubmitCountRow
+  ].forEach(r => lines.push(r.map(escapeCsvCell).join(",")));
 
   return "\uFEFF" + lines.join("\r\n");
 }
