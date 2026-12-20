@@ -36,6 +36,35 @@
       text-align: center;
       margin: 0 0 14px 0;
     }
+    .user-info-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.75rem;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+    .user-info-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .btn-logout-common {
+      background: #ff7675;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 12px;
+      font-size: 0.75rem;
+      font-weight: bold;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
     .tab-group {
       display: flex;
       gap: 8px;
@@ -186,9 +215,9 @@
     <p class="sub-title">○✕問題からはじめる合格への第一歩。<br>『あなたの合格』に必要な【 羅針盤 】を作ろう！</p>
 
     <!-- ログイン情報ヘッダー -->
-<div style="display:flex; justify-content:space-between; align-items:center; font-size:0.75rem; background:#f8fafc; border:1px solid #e2e8f0; padding:8px 12px; border-radius:8px; margin-bottom:12px;">
-<div>🔑 ログイン中: <b id="user-display-code" style="color:#0984e3;">---</b></div>
-<button onclick="logout()" style="background:#ff7675; color:white; border:none; border-radius:6px; padding:5px 12px; font-size:0.75rem; font-weight:bold; cursor:pointer; white-space:nowrap; min-width:70px;">ログアウト</button>
+<div class="user-info-bar">
+  <div class="user-info-text">🔑 ログイン中: <b id="user-display-code" style="color:#0984e3;">---</b></div>
+  <button type="button" onclick="logout()" class="btn-logout-common">ログアウト</button>
 </div>
 
 <!-- モード切替 -->
