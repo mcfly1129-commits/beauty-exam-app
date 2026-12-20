@@ -1611,15 +1611,84 @@ function renderReviewPickups() {
 
     if (unsubmitted.length === 0) {
       const avgAcc = getCumulativeAccuracyPercent();
+      const records = studentDashboardData?.latest_exam_records || {};
+
       if (subEl) {
         subEl.textContent = avgAcc !== null
           ? `全${ALL_EXAM_ROUNDS_DESC.length}回分の提出が完了しています（平均正答率 ${avgAcc}%）。`
           : `全${ALL_EXAM_ROUNDS_DESC.length}回分の提出が完了しています。`;
       }
+
       const emptyDiv = document.createElement("div");
-      emptyDiv.style.cssText = "text-align:center; color:#15803d; font-size:0.84rem; font-weight:bold; padding:12px;";
+      emptyDiv.style.cssText = "text-align:center; color:#15803d; font-size:0.84rem; font-weight:bold; padding:8px 0;";
       emptyDiv.textContent = "🎉 未実施の過去問はありません。";
       listEl.appendChild(emptyDiv);
+
+      // ワースト科目（累積平均正答率が低い順・上位3科目）
+      const subjectAvgs = PAST_EXAM_SUBJECTS.map((subj, idx) => {
+        const key = "sub_" + String(idx + 1).padStart(2, "0");
+        const vals = ALL_EXAM_ROUNDS_DESC
+          .map(r => records[r]?.[key])
+          .filter(v => v !== undefined && v !== null && !Number.isNaN(Number(v)))
+          .map(Number);
+        const avg = vals.length > 0
+          ? Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10
+          : null;
+        return { name: subj.shortName || subj.name, avg };
+      }).filter(item => item.avg !== null).sort((a, b) => a.avg - b.avg);
+
+      if (subjectAvgs.length > 0) {
+        const worstBox = document.createElement("div");
+        worstBox.style.cssText = "background:#fff5f5; border:1px solid #fecaca; border-radius:10px; padding:10px; margin-bottom:10px;";
+        const worstTitle = document.createElement("div");
+        worstTitle.style.cssText = "font-size:0.78rem; font-weight:bold; color:#c0392b; margin-bottom:6px;";
+        worstTitle.textContent = "📉 ワースト科目（全14回平均）";
+        worstBox.appendChild(worstTitle);
+
+        subjectAvgs.slice(0, 3).forEach((item, i) => {
+          const row = document.createElement("div");
+          row.style.cssText = "display:flex; justify-content:space-between; font-size:0.8rem; padding:3px 0;";
+          row.innerHTML = `<span>${i + 1}. ${item.name}</span><b style="color:#c0392b;">${item.avg}%</b>`;
+          worstBox.appendChild(row);
+        });
+        listEl.appendChild(worstBox);
+      }
+
+      // 過去問回ごとの一覧（タップで該当回の回答記録タブへ移動）
+      const roundsTitle = document.createElement("div");
+      roundsTitle.style.cssText = "font-size:0.78rem; font-weight:bold; color:#334155; margin:4px 0 6px;";
+      roundsTitle.textContent = "📝 過去問回別の記録一覧";
+      listEl.appendChild(roundsTitle);
+
+      ALL_EXAM_ROUNDS_DESC.forEach(round => {
+        const rec = records[round];
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "unsubmitted-round-item";
+
+        const leftSpan = document.createElement("span");
+        leftSpan.textContent = `第${round}回`;
+
+        const rightSpan = document.createElement("span");
+        rightSpan.style.color = "#0984e3";
+        rightSpan.textContent = rec
+          ? `${rec.total_score ?? 0}点 (${rec.total_accuracy ?? 0}%)・${getRankLabel(Number(rec.total_accuracy || 0))} ›`
+          : "記録なし ›";
+
+        btn.appendChild(leftSpan);
+        btn.appendChild(rightSpan);
+        btn.addEventListener("click", () => {
+          currentExamRound = round;
+          const selectEl = document.getElementById("select-exam-round");
+          if (selectEl) selectEl.value = round;
+          loadDraftAnswers();
+          renderLatestResultSummary();
+          switchTab("tab-review");
+          closeUnsubmittedModal();
+        });
+        listEl.appendChild(btn);
+      });
+
       modal.style.display = "flex";
       return;
     }
