@@ -737,7 +737,7 @@ body {
 
     <div style="display:flex; gap:10px; margin-top:14px;">
       <button id="btn-cancel-modal" style="flex:1; padding:10px; background:#e2e8f0; border:none; border-radius:8px; font-weight:bold; cursor:pointer; color:#334155;">修正に戻る</button>
-      <button id="btn-submit-exam" class="btn-primary" style="flex:1; padding:10px; background:var(--accent-orange);">確定して採点・送信</button>
+      <button id="btn-submit-exam" class="btn-primary" style="flex:1; padding:10px; background:var(--accent-orange);">確定して<br>採点・送信</button>
     </div>
   </div>
 </div>
@@ -1251,7 +1251,7 @@ if (error) throw new Error(error.message);
     alert("送信・保存に失敗しました。通信環境をご確認のうえ、時間をおいて再度お試しください。");
   } finally {
     btn.disabled = false;
-    btn.innerText = "確定して<br>採点・送信";
+    btn.innerText = "確定して採点・送信";
   }
 }
 
