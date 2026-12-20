@@ -137,7 +137,7 @@
 
       <div style="margin-top: 20px; text-align: center;">
         <p style="font-size: 0.75rem; color: #94a3b8; margin-bottom: 8px;">(※単元名をタップすると単元別の履歴が確認できます)</p>
-        <button onclick="resetSubjectData()" class="btn-outline" style="width: auto; padding: 6px 12px; font-size: 0.75rem; color: #e74c3c; border-color: #ff7675;">この範囲の学習データをリセット</button>
+        <button id="btn-reset-subject" onclick="resetSubjectData()" class="btn-outline" style="width: auto; padding: 6px 12px; font-size: 0.75rem; color: #e74c3c; border-color: #ff7675;">この範囲の学習データをリセット</button>
       </div>
     </div>
   </div>
@@ -1196,40 +1196,52 @@ async function saveSetCompleteLog() {
     async function resetSubjectData() {
       const currentCourseObj = subjectConfig.courses.find(c => c.key === currentCourseKey);
       const courseName = currentCourseObj ? currentCourseObj.label : 'この範囲';
-      if (confirm(`「${courseName}」の学習データ（解答履歴・進捗）をリセットしてもよろしいですか？（※お気に入り⭐は保持されます）`)) {
-        const targetCourseKey = currentCourseKey;
-        const resetAt = new Date().toISOString();
+      if (!confirm(`「${courseName}」の学習データ（解答履歴・進捗）をリセットしてもよろしいですか？（※お気に入り⭐は保持されます）`)) return;
 
-        localStorage.removeItem("beauty_app_question_stats_" + targetCourseKey);
-        localStorage.removeItem("beauty_app_counts_" + targetCourseKey);
-        localStorage.removeItem('solved_' + targetCourseKey);
-        localStorage.removeItem("beauty_app_weakness_streak_" + targetCourseKey);
-        localStorage.removeItem("beauty_app_is_master_" + targetCourseKey);
-        localStorage.removeItem("beauty_app_has_ever_failed_" + targetCourseKey);
+      const resetBtn = document.getElementById('btn-reset-subject');
+      if (resetBtn) resetBtn.disabled = true;
 
-        if (typeof saveExamLog === 'function') {
-          try {
-            await saveExamLog({
-              mode: 'reset',
-              subject_id: rawSubject,
-              score: 0,
-              total_questions: 0,
-              correct_count: 0,
-              details: [{
-                type: 'reset',
-                course_key: targetCourseKey,
-                reset_at: resetAt
-              }]
-            });
-          } catch (e) {
-            console.warn('[Reset] DB反映スキップ:', e.message);
-          }
+      const targetCourseKey = currentCourseKey;
+      const resetAt = new Date().toISOString();
+
+      localStorage.removeItem("beauty_app_question_stats_" + targetCourseKey);
+      localStorage.removeItem("beauty_app_counts_" + targetCourseKey);
+      localStorage.removeItem('solved_' + targetCourseKey);
+      localStorage.removeItem("beauty_app_weakness_streak_" + targetCourseKey);
+      localStorage.removeItem("beauty_app_is_master_" + targetCourseKey);
+      localStorage.removeItem("beauty_app_has_ever_failed_" + targetCourseKey);
+
+      let syncFailed = false;
+      if (typeof saveExamLog === 'function') {
+        try {
+          await saveExamLog({
+            mode: 'reset',
+            subject_id: rawSubject,
+            score: 0,
+            total_questions: 0,
+            correct_count: 0,
+            details: [{
+              type: 'reset',
+              course_key: targetCourseKey,
+              reset_at: resetAt
+            }]
+          });
+        } catch (e) {
+          syncFailed = true;
+          console.error('[Reset] DB反映エラー:', e);
         }
-
-        alert("選択中の範囲の学習データをリセットしました。");
-        renderCourseTabs();
-        refreshUnitScreen();
       }
+
+      renderCourseTabs();
+      refreshUnitScreen();
+      if (resetBtn) resetBtn.disabled = false;
+
+      if (syncFailed) {
+        alert("ローカルの学習データはリセットしましたが、サーバーへのリセットログ保存に失敗しました。通信環境をご確認のうえ、再度お試しください。");
+        return;
+      }
+
+      alert("選択中の範囲の学習データをリセットしました。");
     }
 
     function triggerConfetti() {
