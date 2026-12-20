@@ -1,7 +1,7 @@
 {
   "name": "美容師 筆記試験 Master",
   "short_name": "美容 筆記 Master",
-  "description": "学習・過去問記録アプリ (PWA/Supabase版)",
+  "description": "２択学習・過去問記録アプリ (PWA/Supabase版)",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#ffffff",
