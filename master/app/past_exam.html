@@ -1796,7 +1796,7 @@ async function deleteExamRecordAction(examRound) {
     }
 
     if (subEl) {
-      subEl.textContent = `残り ${unsubmitted.length} 回分です。\nタップするとその回の回答入力画面へ移動します。`;
+      subEl.innerHTML = `残り ${unsubmitted.length} 回分です。<br>タップするとその回の回答入力画面へ移動します。`;
     }
 
     unsubmitted.forEach(round => {
