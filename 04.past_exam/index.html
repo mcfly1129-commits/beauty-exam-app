@@ -620,7 +620,7 @@ h1 {
 <!-- 📌 未実施過去問インジケータ（4タブ直上） -->
 <div id="unsubmitted-indicator" class="unsubmitted-indicator" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="unsubmitted-modal">
   <span id="unsubmitted-indicator-text">未実施: 集計中...</span>
-  <span class="unsubmitted-indicator-action">一覧を見る ›</span>
+  <span class="unsubmitted-indicator-action">未実施 確認 ›</span>
 </div>    
 
 <!-- ========================================== -->
@@ -2221,7 +2221,7 @@ function renderUnsubmittedIndicator() {
 
   if (!studentDashboardData) {
     textEl.textContent = "未実施: 集計中...";
-    if (actionEl) actionEl.textContent = "一覧を見る ›";
+    if (actionEl) actionEl.textContent = "未実施 確認 ›";
     return;
   }
 
@@ -2230,7 +2230,7 @@ function renderUnsubmittedIndicator() {
 
   if (unsubmitted.length > 0) {
     textEl.textContent = `未実施: ${unsubmitted.length} / ${totalCount}回分`;
-    if (actionEl) actionEl.textContent = "一覧を見る ›";
+    if (actionEl) actionEl.textContent = "未実施 確認 ›";
     return;
   }
 
@@ -2244,7 +2244,7 @@ function renderUnsubmittedIndicator() {
     const accLabel = avgAcc !== null ? `平均正答率 ${escapeHTML(String(avgAcc))}%` : "集計中";
     textEl.innerHTML = `全${totalCount}回完了！まだ伸びしろアリ🔥<br>（${accLabel}）`;
   }
-  if (actionEl) actionEl.textContent = "伸び代確認 ›";
+  if (actionEl) actionEl.textContent = "伸び代 確認 ›";
 }
 
 function openUnsubmittedModal() {
