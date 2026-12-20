@@ -2193,11 +2193,11 @@ function buildWorst3SummaryHtml(records, validRounds, avgAcc, options = {}) {
   const safeAcc = avgAcc !== null ? `${escapeHTML(String(avgAcc))}%` : "--%";
   const avgLabel = isPreview ? `暫定・${escapeHTML(String(submittedCount))}回分平均` : "全体平均正答率";
   const subjectHeading = isPreview
-    ? `📕 弱点科目ワースト3（暫定・${escapeHTML(String(submittedCount))}回分平均）`
-    : "📕 弱点科目ワースト3（科目別平均）";
+    ? `📕 弱点科目ワースト3<br>（暫定・${escapeHTML(String(submittedCount))}回分平均）`
+    : "📕 弱点科目ワースト3<br>（科目別平均）";
   const roundHeading = isPreview
-    ? `📘 要復習回ワースト3（暫定・タップで記録へ）`
-    : "📘 要復習回ワースト3（タップで記録へ）";
+    ? `📘 要復習回ワースト3<br>（暫定・タップで記録へ）`
+    : "📘 要復習回ワースト3<br>（タップで記録へ）";
 
   const subjectItemsHtml = worstSubjects.map((item, idx) => {
     const safeId = escapeHTML(String(item.id));
@@ -2394,7 +2394,7 @@ function openUnsubmittedModal() {
     if (submittedCount >= MIN_ROUNDS_FOR_PREVIEW_WORST3 && validRounds.length > 0) {
       if (subEl) {
         subEl.innerHTML =
-          `暫定ワースト3を確認できます（${submittedCount}回分集計）。<br>未実施回をタップすると「回答入力」へ移動します。`;
+          `暫定ワースト3を確認できます（${submittedCount}回分集計）。<br>未実施回をタップすると<br>「回答入力」へ移動します。`;
       }
       const avgAcc = getCumulativeAccuracyPercent();
       const previewWrap = document.createElement("div");
