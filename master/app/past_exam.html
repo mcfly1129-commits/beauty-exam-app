@@ -1566,27 +1566,16 @@ function renderReviewPickups() {
     document.getElementById("history-reset-modal").style.display = "flex";
   }
 
-  async function deleteExamRecordAction(examRound) {
+async function deleteExamRecordAction(examRound) {
   const supabase = getSupabaseClient();
-  if (!supabase || !currentUser?.id) {
+  if (!supabase || !currentUser?.serial_code) {
     alert("リセットに失敗しました。ログイン状態をご確認ください。");
     return;
   }
 
-  const { data: deletedRows, error } = await supabase
-    .from("exam_logs")
-    .delete()
-    .eq("user_id", currentUser.id)
-    .eq("mode", "4choice")
-    .eq("subject_id", `round_${examRound}`)
-    .select("id");
-
-  console.log("[4Choice] delete result:", {
-    examRound,
-    userId: currentUser.id,
-    deletedCount: deletedRows?.length ?? 0,
-    deletedRows,
-    error
+  const { data: deletedCount, error } = await supabase.rpc('delete_4choice_exam_log_rpc', {
+    p_actor_code: currentUser.serial_code,
+    p_round: String(examRound)
   });
 
   if (error) {
@@ -1595,8 +1584,8 @@ function renderReviewPickups() {
     return;
   }
 
-  if (!deletedRows || deletedRows.length === 0) {
-    alert(`第${examRound}回のレコードは0件削除でした（RLSポリシーまたは条件不一致の可能性があります）。`);
+  if (!deletedCount || deletedCount === 0) {
+    alert(`第${examRound}回の削除対象レコードが見つかりませんでした。`);
     return;
   }
 
@@ -1610,7 +1599,7 @@ function renderReviewPickups() {
   renderLatestResultSummary();
   renderDashboardCharts();
   renderReviewPickups();
-  alert(`🎉 第${examRound}回の記録をリセットしました（${deletedRows.length}件削除）。`);
+  alert(`🎉 第${examRound}回の記録をリセットしました（${deletedCount}件削除）。`);
 }
 
   function renderUnsubmittedIndicator() {
