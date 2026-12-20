@@ -187,10 +187,32 @@ body {
   background: #f0f8ff;
   color: #0369a1;
 }
+#unsubmitted-indicator-text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.unsubmitted-indicator-sub {
+  display: inline-block;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
 .unsubmitted-indicator-action {
   font-size: 0.78rem;
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+@media (max-width: 420px) {
+  .unsubmitted-indicator {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .unsubmitted-indicator-action {
+    align-self: flex-end;
+  }
 }
 .unsubmitted-round-list {
   display: flex;
@@ -1595,11 +1617,11 @@ function renderReviewPickups() {
     const avgAcc = getCumulativeAccuracyPercent();
     if (avgAcc !== null && avgAcc >= 80) {
       indicator.classList.add("completed-high");
-      textEl.innerHTML = `全${totalCount}回完了🎉<br>（平均正答率 ${escapeHTML(String(avgAcc))}%・合格圏内！）`;
+      textEl.innerHTML = `全${totalCount}回完了🎉<br><span class="unsubmitted-indicator-sub">（平均正答率 ${escapeHTML(String(avgAcc))}%・合格圏内！）</span>`;
     } else {
       indicator.classList.add("completed-growth");
       const accLabel = avgAcc !== null ? `平均正答率 ${escapeHTML(String(avgAcc))}%` : "集計中";
-      textEl.innerHTML = `全${totalCount}回完了！まだ伸びしろアリ🔥<br>（${accLabel}）`;
+      textEl.innerHTML = `全${totalCount}回完了！まだ伸びしろアリ🔥<br><span class="unsubmitted-indicator-sub">（${accLabel}）</span>`;
     }
     actionEl.textContent = "伸び代 確認 ›";
   }
