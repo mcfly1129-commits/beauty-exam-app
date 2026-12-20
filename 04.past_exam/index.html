@@ -2227,7 +2227,7 @@ function renderUnsubmittedIndicator() {
   } else {
     indicator.classList.add("completed-growth");
     const accLabel = avgAcc !== null ? `平均正答率 ${avgAcc}%` : "集計中";
-    textEl.textContent = `全${totalCount}回完了！まだ伸びしろアリ🔥\n（${accLabel}）`;
+    textEl.textContent = `全${totalCount}回完了！まだ伸びしろアリ🔥（${accLabel}）`;
   }
   if (actionEl) actionEl.textContent = "確認 ›";
 }
@@ -2245,8 +2245,8 @@ function openUnsubmittedModal() {
     const avgAcc = getCumulativeAccuracyPercent();
     if (subEl) subEl.textContent = "全14回分の提出が完了しています。";
     const msg = avgAcc !== null && avgAcc >= 80
-      ? `🎉 全14回完了！どうかご武運を！\n（平均正答率 ${avgAcc}%）`
-      : `🔥 全14回完了！まだ伸びしろアリ！\n（平均正答率 ${avgAcc !== null ? avgAcc + '%' : '--%'}）。`;
+      ? `🎉 全14回完了！どうかご武運を！（平均正答率 ${avgAcc}%）`
+      : `🔥 全14回完了！まだ伸びしろアリ！（平均正答率 ${avgAcc !== null ? avgAcc + '%' : '--%'}）。`;
     listEl.innerHTML = `<div style="font-size:0.85rem; color:#2c3e50; text-align:center; padding:14px; background:#fefaf0; border-radius:10px; font-weight:bold;">${escapeHTML(msg)}</div>`;
   } else {
     if (subEl) subEl.textContent = "タップすると「回答入力」タブへ移動し、該当回を開きます。";
