@@ -452,9 +452,15 @@ h1 {
 
 /* --- 📜 モーダル共通スタイル（重複整理・最大幅/高さは確認モーダル基準に統一） --- */
 .modal-content {
+  background: #ffffff;
+  width: 92%;
   max-width: 440px;
   max-height: 85vh;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+  border-radius: 16px;
+  padding: 18px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.18);
   text-align: left;
 }
 
@@ -901,7 +907,7 @@ h1 {
     <p id="unsubmitted-modal-sub" style="font-size:0.75rem; color:#7f8c8d; text-align:center; margin:0 0 12px 0;">
       未実施回があります。タップすると「回答入力」タブへ移動し、該当回を開きます。
     </p>
-    <div id="unsubmitted-round-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+    <div id="unsubmitted-round-list" style="display:flex; flex-direction:column; gap:8px; max-height:55vh; overflow-y:auto;"></div>
     <button type="button" class="modal-close-btn modal-close-trigger" data-modal-id="unsubmitted-modal">閉じる</button>
   </div>
 </div>
