@@ -330,7 +330,7 @@ body {
       全10科目の学習進捗率や正答率をリセットして最初からやり直します。<br>
       <span style="color: #27ae60; font-weight: bold;">※「⭐お気に入りマーク」および「🔥デイリー実績（連続日数・成功数・連勝数）」は保持されます。</span>
     </p>
-    <button onclick="handleAllReset()" style="background: #ff7675; color: white; border: none; border-radius: 10px; padding: 12px; font-size: 0.85rem; font-weight: bold; width: 100%; cursor: pointer; box-shadow: 0 3px 6px rgba(255, 118, 117, 0.3);">
+    <button id="btn-all-reset" onclick="handleAllReset()" style="background: #ff7675; color: white; border: none; border-radius: 10px; padding: 12px; font-size: 0.85rem; font-weight: bold; width: 100%; cursor: pointer; box-shadow: 0 3px 6px rgba(255, 118, 117, 0.3);">
       ⚠️ 全10科目の学習データをリセットする
     </button>
   </div>
@@ -729,6 +729,9 @@ async function handleAllReset() {
   const confirmMsg = "⚠️【ご注意】\n全10科目の学習進捗率・回答履歴を初期化して最初からやり直します。\n\n※お気に入り⭐およびデイリー連続記録は保護されます。\n\n本当に全データをリセットしますか？";
   if (!confirm(confirmMsg)) return;
 
+  const resetBtn = document.getElementById('btn-all-reset');
+  if (resetBtn) resetBtn.disabled = true;
+
   // 1. 保護する共通実績データ（デイリー＆⭐）を退避
   const saveBookmarks = localStorage.getItem('beauty_app_all_bookmarked_ids');
   const saveDailyLastDate = localStorage.getItem('daily_last_challenge_date');
@@ -772,25 +775,42 @@ async function handleAllReset() {
   if (saveDailyCurrent) localStorage.setItem('daily_current_streak', saveDailyCurrent);
   if (saveDailyMax) localStorage.setItem('daily_max_streak', saveDailyMax);
 
-  // 4. Supabaseへリセットログを送信（次回同期時の旧データ自動復元を防止）
+  // 4. Supabase RPC 経由でリセットログを送信（次回同期時の旧データ自動復元を防止）
   const supabase = typeof getSupabaseClient === 'function' ? getSupabaseClient() : null;
   const currentUser = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
-  if (supabase && currentUser && currentUser.id) {
-    try {
-      await supabase.from('exam_logs').insert([{
-        user_id: currentUser.id,
-        serial_code: currentUser.serial_code,
-        mode: 'reset',
-        subject_id: 'all_subjects',
-        score: 0,
-        total_questions: 0,
-        correct_count: 0,
-        details: resetDetails,
-        created_at: nowIso
-      }]);
-    } catch (e) {
-      console.warn('[Reset] Supabaseリセットログ送信スキップ:', e.message);
+  if (!supabase || !currentUser || !currentUser.serial_code) {
+    console.warn('[Reset] 認証情報が不足しているためサーバー同期を中止しました。');
+    alert('ログイン情報を確認できませんでした。再ログイン後にお試しください。');
+    if (resetBtn) resetBtn.disabled = false;
+    return;
+  }
+
+  let shouldReload = false;
+  try {
+    const { error } = await supabase.rpc('insert_exam_log_rpc', {
+      p_actor_code: currentUser.serial_code,
+      p_mode: 'reset',
+      p_subject_id: 'all_subjects',
+      p_score: 0,
+      p_total_questions: 0,
+      p_correct_count: 0,
+      p_details: resetDetails,
+      p_created_at: nowIso
+    });
+
+    if (error) {
+      console.error('[Reset] Supabaseリセットログ送信エラー:', error);
+      alert('リセットログのサーバー保存に失敗しました。通信環境をご確認のうえ、再度お試しください。');
+      return;
     }
+
+    shouldReload = true;
+  } catch (e) {
+    console.error('[Reset] Supabaseリセットログ送信例外:', e);
+    alert('リセットログのサーバー保存中に予期せぬエラーが発生しました。通信環境をご確認のうえ、再度お試しください。');
+    return;
+  } finally {
+    if (!shouldReload && resetBtn) resetBtn.disabled = false;
   }
 
   alert("🎉 全10科目の学習データをリセットしました。（⭐お気に入り・デイリー実績は保持されています）");
