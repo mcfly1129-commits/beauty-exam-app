@@ -964,19 +964,26 @@ const passLinePlugin = {
   }
 };
 
-// 💡 追加：55問の科目マッピング（問1〜問55に対応する科目ID: 1〜10）
-const QUESTION_SUBJECT_MAP = [
-  1, 1, 1, 1, 1, 1, 1,           // 問1〜7 (関係法規・制度)
-  2, 2, 2,                       // 問8〜10 (運営管理)
-  3, 3, 3, 3, 3,                 // 問11〜15 (公衆・環境)
-  4, 4, 4, 4, 4,                 // 問16〜20 (感染症)
-  5, 5, 5, 5, 5,                 // 問21〜25 (衛生管理技術)
-  6, 6, 6, 6, 6,                 // 問26〜30 (人体の構造及び機能)
-  7, 7, 7, 7, 7,                 // 問31〜35 (皮膚科学)
-  8, 8, 8, 8, 8,                 // 問36〜39 (香粧品化学)
-  9, 9, 9,                       // 問40〜42 (文化論)
-  10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10 // 問43〜55 (美容技術理論)
+// 10科目区分の単一マスター定義（ここを1箇所直せば全体に反映されます）
+const SUBJECT_DEFS = [
+  { id: 1,  name: "1. 関係法規・制度",     rangeLabel: "① 問01～07 (法規)",      start: 1,  end: 7,  maxScore: 7 },
+  { id: 2,  name: "2. 運営管理",           rangeLabel: "② 問08～10 (運営)",      start: 8,  end: 10, maxScore: 3 },
+  { id: 3,  name: "3. 公衆・環境",         rangeLabel: "③ 問11～15 (公衆・環境)", start: 11, end: 15, maxScore: 5 },
+  { id: 4,  name: "4. 感染症",             rangeLabel: "④ 問16～20 (感染症)",    start: 16, end: 20, maxScore: 5 },
+  { id: 5,  name: "5. 衛生管理技術",       rangeLabel: "⑤ 問21～25 (管理技術)",  start: 21, end: 25, maxScore: 5 },
+  { id: 6,  name: "6. 人体の構造及び機能", rangeLabel: "⑥ 問26～30 (人体)",      start: 26, end: 30, maxScore: 5 },
+  { id: 7,  name: "7. 皮膚科学",           rangeLabel: "⑦ 問31～35 (皮膚科学)",  start: 31, end: 35, maxScore: 5 },
+  { id: 8,  name: "8. 香粧品化学",         rangeLabel: "⑧ 問36～40 (香粧品)",    start: 36, end: 40, maxScore: 5 },
+  { id: 9,  name: "9. 文化論",             rangeLabel: "⑨ 問41～43 (文化論)",    start: 41, end: 43, maxScore: 3 },
+  { id: 10, name: "10. 美容技術理論",      rangeLabel: "⑩ 問44～55 (技術理論)",  start: 44, end: 55, maxScore: 12 }
 ];
+
+// 55問の科目マッピングを SUBJECT_DEFS から自動生成
+const QUESTION_SUBJECT_MAP = Array.from({ length: 55 }, (_, idx) => {
+  const q = idx + 1;
+  const def = SUBJECT_DEFS.find(d => q >= d.start && q <= d.end);
+  return def ? def.id : 1;
+});
 
 // ページネーション用
 let currentPage = 1;
@@ -1109,17 +1116,22 @@ function calculateTotalStats(student) {
   }
 
   let totalScoreSum = 0;
+  let validRoundsCount = 0;
   rounds.forEach(r => {
-    totalScoreSum += Number(student.examRecords[r].totalScore || 0);
+    const rec = pickLatestExamRecord(student.examRecords[r]);
+    if (!rec) return;
+    validRoundsCount++;
+    totalScoreSum += Number(rec.totalScore || 0);
   });
 
-  const totalQuestions = rounds.length * 55;
+  const totalQuestions = validRoundsCount * 55;
   const overallAccuracy = totalQuestions > 0 ? Math.round((totalScoreSum / totalQuestions) * 1000) / 10 : 0;
 
-// 💡 修正前後の差分：タイムスタンプが不正・欠損している場合でも安全に比較できるようにフォールバックを追加
-const sortedRoundsByTime = rounds.sort((a, b) => {
-  const rawA = student.examRecords[a].submitTime || student.examRecords[a].timestamp;
-  const rawB = student.examRecords[b].submitTime || student.examRecords[b].timestamp;
+  const sortedRoundsByTime = rounds.slice().sort((a, b) => {
+    const recA = pickLatestExamRecord(student.examRecords[a]) || {};
+    const recB = pickLatestExamRecord(student.examRecords[b]) || {};
+    const rawA = recA.submitTime || recA.timestamp;
+    const rawB = recB.submitTime || recB.timestamp;
   const timeA = rawA ? new Date(rawA).getTime() : 0;
   const timeB = rawB ? new Date(rawB).getTime() : 0;
   
@@ -1131,7 +1143,7 @@ const sortedRoundsByTime = rounds.sort((a, b) => {
 });
 
   const latestRound = sortedRoundsByTime[0] || "";
-  const latestRec = latestRound ? student.examRecords[latestRound] : null;
+  const latestRec = latestRound ? pickLatestExamRecord(student.examRecords[latestRound]) : null;
   const latestAccuracy = latestRec ? `${latestRec.totalAccuracy}%` : "-";
 
   return {
@@ -1283,9 +1295,8 @@ function setupEventListeners() {
 
 document.getElementById("btn-logout").addEventListener("click", () => {
   if (confirm("ログアウトしますか？")) {
-    // 🔒 認証情報・セッション情報の完全破棄（IPA基準：共有端末での残存防止）
+    // 🔒 教員管理画面の認証情報のみを破棄（他画面のセッションへの影響を防止）
     sessionStorage.removeItem('beauty_past_exam_teacher_code');
-    sessionStorage.clear();
 
     // 🔒 メモリ内に保持されている教員データ・学生名簿の明示的クリア
     currentTeacherCode = "";
@@ -1673,10 +1684,9 @@ function verifyTeacherAuth(code, isAuto) {
 
       loadTeacherDashboard();
     } else {
-      // 🔒 認可失敗時：残存トークンを完全破棄し、画面を非表示維持（フェイルセーフ）
+      // 🔒 認可失敗時：教員管理画面の認証情報のみを破棄（フェイルセーフ）
       currentTeacherCode = "";
       sessionStorage.removeItem('beauty_past_exam_teacher_code');
-      sessionStorage.clear();
       document.getElementById("main-content").style.display = "none";
       document.getElementById("auth-section").style.display = "block";
       showAuthMsg(data.message || "教員権限がありません。");
@@ -1684,9 +1694,8 @@ function verifyTeacherAuth(code, isAuto) {
   })
 .catch(err => {
     console.error("Auth Error:", err);
-    // 🔒 通信エラー時、残留セッションを完全破棄した上でログイン画面を強制表示（フェイルセーフ）
+    // 🔒 通信エラー時、教員管理画面の認証情報のみを破棄した上でログイン画面を強制表示（フェイルセーフ）
     sessionStorage.removeItem('beauty_past_exam_teacher_code');
-    sessionStorage.clear();
     currentTeacherCode = "";
     document.getElementById("main-content").style.display = "none";
     document.getElementById("auth-section").style.display = "block";
@@ -1734,7 +1743,6 @@ function loadTeacherDashboard() {
       // 🔒 サーバー側で認可エラーとなった場合の安全なセッション消去と初期化
       alert("データ読み込みエラー: " + (data.message || "エラーが発生しました。"));
       sessionStorage.removeItem('beauty_past_exam_teacher_code');
-      sessionStorage.clear();
       currentTeacherCode = "";
       location.reload();
     }
@@ -1889,10 +1897,7 @@ function renderSummaryBadges() {
       if (roundsCount > 0) {
         activeStudentCount++;
       }
-      if (s.lastSubmitTime) {
-        const diffDays = Math.floor((now - new Date(s.lastSubmitTime)) / (1000 * 60 * 60 * 24));
-        if (diffDays >= 14) alertCount++;
-      } else {
+      if (getAlertStatusCode(s) === "alert-red") {
         alertCount++;
       }
     }
@@ -2054,8 +2059,8 @@ tr.innerHTML = `
 
   tbody.querySelectorAll(".btn-open-detail").forEach(btn => {
     btn.addEventListener("click", (e) => {
-      const code = e.target.getAttribute("data-code");
-      openStudentDetailModal(code);
+      const code = e.currentTarget.getAttribute("data-code");
+      if (code) openStudentDetailModal(code);
     });
   });
 }
@@ -2065,7 +2070,6 @@ function renderModalCharts(student) {
   const records = student.examRecords || {};
   
   const allRounds = Object.keys(records).sort((a, b) => Number(a) - Number(b));
-  const rounds = allRounds.slice(-5);
 
   const subjectLabels = [
     "関係法規・制度", "運営管理", "公衆・環境", "感染症", "衛生管理技術",
@@ -2079,7 +2083,7 @@ function renderModalCharts(student) {
       let sum = 0;
       let count = 0;
       allRounds.forEach(r => {
-        const rec = records[r];
+        const rec = pickLatestExamRecord(records[r]);
         if (rec && rec[key] !== undefined) {
           sum += Number(rec[key] || 0);
           count++;
@@ -2119,7 +2123,7 @@ function renderModalCharts(student) {
   });
 
   const historyArray = Object.keys(records).map(r => {
-    const rec = records[r] || {};
+    const rec = pickLatestExamRecord(records[r]) || {};
     return {
       round: r,
       accuracy: Number(rec.totalAccuracy || 0),
@@ -2328,7 +2332,8 @@ function renderItemAnalysis() {
     if (selectedRound === "") {
       // 💡 「全回集計」の場合は、全提出回のデータをすべて合算する
       Object.keys(s.examRecords).forEach(r => {
-        const rec = s.examRecords[r];
+        const rec = pickLatestExamRecord(s.examRecords[r]);
+        if (!rec) return;
         targetSubmitCount++;
 
         const wrongList = parseWrongQuestions(rec.wrongQuestions);
@@ -2342,8 +2347,8 @@ function renderItemAnalysis() {
       });
     } else {
       // 💡 特定の回が選ばれている場合
-      if (s.examRecords[selectedRound]) {
-        const rec = s.examRecords[selectedRound];
+      const rec = pickLatestExamRecord(s.examRecords[selectedRound]);
+      if (rec) {
         targetSubmitCount++;
 
         const wrongList = parseWrongQuestions(rec.wrongQuestions);
@@ -2474,7 +2479,7 @@ function renderSubjectAnalysis() {
 
     // 💡 変更点: selectedRoundFilter ではなく、科目別専用の selectedSubjectRound を判定に使用
     if (selectedSubjectRound) {
-      const rec = records[selectedSubjectRound];
+      const rec = pickLatestExamRecord(records[selectedSubjectRound]);
       if (!rec) return;
 
       if (selectedSubjectKey === "sub_all") {
@@ -2489,7 +2494,7 @@ function renderSubjectAnalysis() {
       let sum = 0;
       let count = 0;
       rounds.forEach(r => {
-        const rec = records[r];
+        const rec = pickLatestExamRecord(records[r]);
         if (!rec) return;
 
         if (selectedSubjectKey === "sub_all") {
@@ -2538,18 +2543,7 @@ tableRowsHtml.push(`
 // ==========================================
 // 8. 🤝 皆が苦手な問題（科目別・回別個別抽出対応版）
 // ==========================================
-const TOGETHER_SUBJECT_DEFS = [
-  { id: 1, name: "1. 関係法規・制度", start: 1, end: 7 },
-  { id: 2, name: "2. 運営管理", start: 8, end: 10 },
-  { id: 3, name: "3. 公衆・環境", start: 11, end: 15 },
-  { id: 4, name: "4. 感染症", start: 16, end: 20 },
-  { id: 5, name: "5. 衛生管理技術", start: 21, end: 25 },
-  { id: 6, name: "6. 人体の構造及び機能", start: 26, end: 30 },
-  { id: 7, name: "7. 皮膚科学", start: 31, end: 35 },
-  { id: 8, name: "8. 香粧品化学", start: 36, end: 40 },
-  { id: 9, name: "9. 文化論", start: 41, end: 43 },
-  { id: 10, name: "10. 美容技術理論", start: 44, end: 55 }
-];
+const TOGETHER_SUBJECT_DEFS = SUBJECT_DEFS;
 
 // 全校母集団（フィルタ無視・同一回）の設問別正解率と提出数を算出
 function buildPopulationRoundStatsMap(students, targetRounds) {
@@ -2646,9 +2640,10 @@ const rows = [];
     const totalSubmitsPerQ = new Array(56).fill(0);
 
     filteredStudents.forEach(s => {
-      if (!s.examRecords || !s.examRecords[r]) return;
+      const rec = pickLatestExamRecord(s.examRecords?.[r]);
+      if (!rec) return;
       submitsForRound++;
-      const wrongList = parseWrongQuestions(s.examRecords[r].wrongQuestions);
+      const wrongList = parseWrongQuestions(rec.wrongQuestions);
 
       for (let q = 1; q <= 55; q++) {
         totalSubmitsPerQ[q]++;
@@ -2933,9 +2928,9 @@ if (sortedRounds.length === 0) {
         const totalSubmitsPerQ = new Array(56).fill(0);
 
         filteredStudents.forEach(s => {
-          if (!s.examRecords || !s.examRecords[r]) return;
+          const rec = pickLatestExamRecord(s.examRecords?.[r]);
+          if (!rec) return;
           submitsForRound++;
-          const rec = s.examRecords[r];
 
           const wrongList = parseWrongQuestions(rec.wrongQuestions);
 
@@ -3013,9 +3008,9 @@ ${hardInThisRound.map(item => {
     const totalSubmitsPerQuestion = new Array(56).fill(0);
 
     filteredStudents.forEach(s => {
-      if (!s.examRecords || !s.examRecords[r]) return;
+      const rec = pickLatestExamRecord(s.examRecords?.[r]);
+      if (!rec) return;
       totalSubmitsAll++;
-      const rec = s.examRecords[r];
 
       const wrongList = parseWrongQuestions(rec.wrongQuestions);
 
@@ -3154,11 +3149,14 @@ function renderStatisticsView() {
   }
 
   // フィルター条件の取得
-  const selectedSchool = document.getElementById("filter-school").value;
-  const selectedClass = document.getElementById("filter-class").value;
-  const selectedStatus = document.getElementById("filter-status").value;
-  const selectedRoundFilter = document.getElementById("filter-round").value;
-  const searchKey = document.getElementById("input-search-student").value.trim().toLowerCase();
+  const selectedSchool = document.getElementById("filter-school")?.value || "";
+  const selectedClass = document.getElementById("filter-class")?.value || "";
+  const selectedStatus = document.getElementById("filter-status")?.value || "";
+  const selectedRoundFilter =
+    document.getElementById("statistics-round-select-top")?.value ||
+    document.getElementById("filter-round")?.value ||
+    "";
+  const searchKey = (document.getElementById("input-search-student")?.value || "").trim().toLowerCase();
 
   let filteredStudents = teacherDataStore.students.filter(s => {
     if (!s.serialCode || s.serialCode.trim() === "") return false;
@@ -3177,19 +3175,14 @@ function renderStatisticsView() {
     return true;
   });
 
-  // 科目定義（10科目＋合計）
-  const SUBJECT_RANGES = [
-    { id: 1, name: "① 問01～07 (法規)", start: 1, end: 7, maxScore: 7 },
-    { id: 2, name: "② 問08～10 (運営)", start: 8, end: 10, maxScore: 3 },
-    { id: 3, name: "③ 問11～15 (公衆・環境)", start: 11, end: 15, maxScore: 5 },
-    { id: 4, name: "④ 問16～20 (感染症)", start: 16, end: 20, maxScore: 5 },
-    { id: 5, name: "⑤ 問21～25 (管理技術)", start: 21, end: 25, maxScore: 5 },
-    { id: 6, name: "⑥ 問26～30 (人体)", start: 26, end: 30, maxScore: 5 },
-    { id: 7, name: "⑦ 問31～35 (皮膚科学)", start: 31, end: 35, maxScore: 5 },
-    { id: 8, name: "⑧ 問36～40 (香粧品)", start: 36, end: 40, maxScore: 5 },
-    { id: 9, name: "⑨ 問41～43 (文化論)", start: 41, end: 43, maxScore: 3 },
-    { id: 10, name: "⑩ 問44～55 (技術理論)", start: 44, end: 55, maxScore: 12 }
-  ];
+  // 科目定義（10科目＋合計）を SUBJECT_DEFS から自動生成
+  const SUBJECT_RANGES = SUBJECT_DEFS.map(d => ({
+    id: d.id,
+    name: d.rangeLabel,
+    start: d.start,
+    end: d.end,
+    maxScore: d.maxScore
+  }));
 
   // 生徒ごとの代表データを収集（比較基準回指定時はその回、未指定時は各回の最新データから生徒別中央値を算出し1人1件として集計）
   const groupScoresBySubject = {};
