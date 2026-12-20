@@ -2920,8 +2920,6 @@ function buildStudentsListCsvContent(students) {
     "学校名",
     "区分(クラス)",
     "識別情報",
-    "指導ステータス",
-    "最終送信日",
     "実施回数",
     "重要復習問題数",
     "総合正答率",
@@ -2966,8 +2964,6 @@ function buildStudentsListCsvContent(students) {
       s.schoolName || "",
       s.className && String(s.className).trim() !== "" ? s.className : "-",
       s.studentNumber || "",
-      getAlertStatusLabel(s),
-      formatDateOnly(s.lastSubmitTime),
       roundsCount,
       reviewCount !== null ? reviewCount : "",
       hasSubmitted ? stats.overallAccuracy : "",
@@ -2983,7 +2979,7 @@ function buildStudentsListCsvContent(students) {
   const medianOrEmpty = (arr) => arr.length > 0 ? calculateMedian(arr) : "";
 
   const meanRow = [
-    "平均", "", "", "", "", "",
+    "平均", "", "", "",
     meanOrEmpty(numericBuckets.roundsCount),
     meanOrEmpty(numericBuckets.reviewCount),
     meanOrEmpty(numericBuckets.overallAcc),
@@ -2991,7 +2987,7 @@ function buildStudentsListCsvContent(students) {
     ...rounds.map(r => meanOrEmpty(numericBuckets.byRound[r]))
   ];
   const medianRow = [
-    "中央値", "", "", "", "", "",
+    "中央値", "", "", "",
     medianOrEmpty(numericBuckets.roundsCount),
     medianOrEmpty(numericBuckets.reviewCount),
     medianOrEmpty(numericBuckets.overallAcc),
