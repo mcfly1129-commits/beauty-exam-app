@@ -2258,7 +2258,7 @@ function openUnsubmittedModal() {
 
   if (unsubmitted.length === 0) {
     const avgAcc = getCumulativeAccuracyPercent();
-    if (subEl) subEl.textContent = "全14回分の提出が完了しています。<br>復習の優先順位を確認しましょう。";
+    if (subEl) subEl.textContent = "全14回分の提出が完了しています。\n復習の優先順位を確認しましょう。";
 
     const records = studentDashboardData?.latest_exam_records || {};
     const validRounds = Object.keys(records).filter(r => {
