@@ -627,8 +627,8 @@ body {
         📋 間違えた問題番号一覧
       </div>
       <p style="font-size: 0.72rem; color: #64748b; margin-top: 0; margin-bottom: 8px;">
-        🔥：重要復習問題（集団正解率80%以上）<br>
-        🤝：皆で頑張ろう問題（集団正解率60%未満）
+        🔥：重要復習問題（集団正答率80%以上）<br>
+        🤝：皆で頑張ろう問題（集団正答率60%未満）
       </p>
 
       <div id="summary-wrong-questions-list"></div>
@@ -697,7 +697,7 @@ body {
       <h3 class="card-title" style="border-color:#e74c3c; color:#c0392b;">
         🔥 重要復習問題<br>【間違えられない問題】
       </h3>
-      <p style="font-size:0.74rem; color:#64748b; margin-top:-6px;">自分が間違えており、かつ全体の正解率が80％以上の重要復習問題</p>
+      <p style="font-size:0.74rem; color:#64748b; margin-top:-6px;">自分が間違えており、かつ全体の正答率が80％以上の重要復習問題</p>
       <div id="abs-review-list">
         <div style="font-size:0.8rem; color:#94a3b8; text-align:center; padding:10px;">データ読み込み中...</div>
       </div>
@@ -707,7 +707,7 @@ body {
       <h3 class="card-title" style="border-color:#0984e3; color:#0369a1;">
         🤝 皆で頑張ろう問題<br>【全体の正答率60%未満】
       </h3>
-      <p style="font-size:0.74rem; color:#64748b; margin-top:-6px;">自分が間違えており、かつ全体の正解率も60％未満の高難易度問題</p>
+      <p style="font-size:0.74rem; color:#64748b; margin-top:-6px;">自分が間違えており、かつ全体の正答率も60％未満の高難易度問題</p>
       <div id="together-review-list">
         <div style="font-size:0.8rem; color:#94a3b8; text-align:center; padding:10px;">データ読み込み中...</div>
       </div>
@@ -922,7 +922,7 @@ async function loadSupabaseDashboardData() {
 }
 
 /**
- * exam_logs（mode='4choice'）から個人データと集団中央値・設問別正解率を算出
+ * exam_logs（mode='4choice'）から個人データと集団中央値・設問別正答率を算出
  */
 function buildDashboardDataFromLogs(allLogs, myUserId) {
   const latestExamRecords = {};
@@ -958,7 +958,7 @@ function buildDashboardDataFromLogs(allLogs, myUserId) {
     }
   });
 
-  // 集団の設問別正解率＆科目別中央値を算出
+  // 集団の設問別正答率＆科目別中央値を算出
   const examStats = {};
   const allSubjectRates = {};
   for (let s = 1; s <= 10; s++) {
@@ -1422,7 +1422,7 @@ function renderLatestResultSummary() {
 
   const listContainer = document.getElementById("summary-wrong-questions-list");
   if (wrongList.length === 0) {
-    listContainer.innerHTML = '<div style="font-size:0.86rem; color:#15803d; text-align:center; padding:14px; font-weight:bold;">🎉 全問正解です！素晴らしい成果です！</div>';
+    listContainer.innerHTML = '<div style="font-size:0.86rem; color:#15803d; text-align:center; padding:14px; font-weight:bold;">🎉 全問正答です！素晴らしい成果です！</div>';
     return;
   }
 
@@ -1454,8 +1454,8 @@ function renderLatestResultSummary() {
           badgeClass = "q-badge-together";
           icon = "🤝 ";
         }
-        const ansLabel = item.modelAns === "0" ? "全員正解" : item.modelAns;
-        const modelAnsText = ansLabel ? `<b style="margin-left:3px; color:#d35400;">【正解:${ansLabel}】</b>` : "";
+        const ansLabel = item.modelAns === "0" ? "全員正答" : item.modelAns;
+        const modelAnsText = ansLabel ? `<b style="margin-left:3px; color:#d35400;">【正答:${ansLabel}】</b>` : "";
         const rateText = item.groupRate !== null ? `全体 ${item.groupRate}%` : "集計中";
         return `<span class="${badgeClass}">${icon}問${item.qNum} <small style="font-size:0.68rem;">(${rateText})</small>${modelAnsText}</span>`;
       }).join("");
