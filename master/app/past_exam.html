@@ -215,25 +215,7 @@ body {
   background: #f0f8ff;
   color: #0369a1;
 }
-#unsubmitted-indicator-text {
-  min-width: 0;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-.unsubmitted-indicator-sub {
-  display: inline-block;
-  font-size: 0.76rem;
-  font-weight: 600;
-}
-.unsubmitted-indicator-action {
-  font-size: 0.76rem;
-  white-space: nowrap;
-  flex-shrink: 0;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.75);
-  border: 1px solid currentColor;
-}
+
 .unsubmitted-round-list {
   display: flex;
   flex-direction: column;
@@ -1585,37 +1567,51 @@ function renderReviewPickups() {
   }
 
   async function deleteExamRecordAction(examRound) {
-    const supabase = getSupabaseClient();
-    if (!supabase || !currentUser?.id) {
-      alert("リセットに失敗しました。ログイン状態をご確認ください。");
-      return;
-    }
-
-    const { error } = await supabase
-      .from("exam_logs")
-      .delete()
-      .eq("user_id", currentUser.id)
-      .eq("mode", "4choice")
-      .eq("subject_id", `round_${examRound}`);
-
-    if (error) {
-      console.error("[4Choice] リセットエラー:", error);
-      alert("リセットに失敗しました。通信環境をご確認のうえ、再度お試しください。");
-      return;
-    }
-
-    localStorage.removeItem(`beauty_4choice_draft_${currentUser.serial_code}_${examRound}`);
-    if (String(currentExamRound) === String(examRound)) {
-      studentAnswers = new Array(55).fill("");
-      loadDraftAnswers();
-    }
-    document.getElementById("history-reset-modal").style.display = "none";
-    await loadSupabaseDashboardData();
-    renderLatestResultSummary();
-    renderDashboardCharts();
-    renderReviewPickups();
-    alert(`🎉 第${examRound}回の記録をリセットしました。`);
+  const supabase = getSupabaseClient();
+  if (!supabase || !currentUser?.id) {
+    alert("リセットに失敗しました。ログイン状態をご確認ください。");
+    return;
   }
+
+  const { data: deletedRows, error } = await supabase
+    .from("exam_logs")
+    .delete()
+    .eq("user_id", currentUser.id)
+    .eq("mode", "4choice")
+    .eq("subject_id", `round_${examRound}`)
+    .select("id");
+
+  console.log("[4Choice] delete result:", {
+    examRound,
+    userId: currentUser.id,
+    deletedCount: deletedRows?.length ?? 0,
+    deletedRows,
+    error
+  });
+
+  if (error) {
+    console.error("[4Choice] リセットエラー:", error);
+    alert("リセットに失敗しました。通信環境をご確認のうえ、再度お試しください。");
+    return;
+  }
+
+  if (!deletedRows || deletedRows.length === 0) {
+    alert(`第${examRound}回のレコードは0件削除でした（RLSポリシーまたは条件不一致の可能性があります）。`);
+    return;
+  }
+
+  localStorage.removeItem(`beauty_4choice_draft_${currentUser.serial_code}_${examRound}`);
+  if (String(currentExamRound) === String(examRound)) {
+    studentAnswers = new Array(55).fill("");
+    loadDraftAnswers();
+  }
+  document.getElementById("history-reset-modal").style.display = "none";
+  await loadSupabaseDashboardData();
+  renderLatestResultSummary();
+  renderDashboardCharts();
+  renderReviewPickups();
+  alert(`🎉 第${examRound}回の記録をリセットしました（${deletedRows.length}件削除）。`);
+}
 
   function renderUnsubmittedIndicator() {
     const indicator = document.getElementById("unsubmitted-indicator");
@@ -1641,7 +1637,7 @@ function renderReviewPickups() {
     } else {
       indicator.classList.add("completed-growth");
       const accLabel = avgAcc !== null ? `平均正答率 ${escapeHTML(String(avgAcc))}%` : "集計中";
-      textEl.innerHTML = `全${totalCount}回完了！まだ伸びしろアリ🔥<br><span class="unsubmitted-indicator-sub">（${accLabel}）</span>`;
+      textEl.innerHTML = `全${totalCount}回完了！伸びしろアリ🔥<br><span class="unsubmitted-indicator-sub">（${accLabel}）</span>`;
     }
     actionEl.textContent = "伸び代 確認 ›";
   }
