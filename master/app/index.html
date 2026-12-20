@@ -320,7 +320,7 @@
     <div id="mode-4choice-area" style="display:none; background:#f0f8ff; border:1px solid #bae6fd; border-radius:12px; padding:16px; text-align:center; margin-bottom:12px;">
       <div style="font-size:0.95rem; font-weight:bold; color:#0369a1; margin-bottom:6px;">全55問 一括マーク・自動採点システム</div>
       <p style="font-size:0.76rem; color:#475569; margin:0 0 12px 0; line-height:1.5;">
-        第41回〜第54回の解答を入力すると、10科目別レーダーチャートや<br>全体正解率に基づく「重要復習問題」が自動生成されます。
+        第41回〜第54回の解答を入力すると、10科目別レーダーチャートや<br>全体正答率に基づく「重要復習問題」が自動生成されます。
       </p>
       <a href="./past_exam.html" style="display:block; width:100%; padding:12px; background:#0984e3; color:white; border-radius:10px; font-weight:bold; font-size:0.9rem; text-decoration:none; box-sizing:border-box;">
         📝 4択過去問 記録・分析画面を開く
@@ -764,9 +764,9 @@ if (dashboardBanner) dashboardBanner.style.display = 'none';
       }
 
       const statusEl = document.getElementById("speed-result-status");
-      statusEl.innerText = isCorrect ? "🎉 正解！" : "❌ 不正解...";
+      statusEl.innerText = isCorrect ? "🎉 正答！" : "❌ 不正答...";
       statusEl.style.color = isCorrect ? "#2ecc71" : "#ff7675";
-      document.getElementById("speed-current-streak").innerText = `この問題の正解数: ${stats[q.id].correct_count}回 (連続: ${stats[q.id].streak}回)`;
+      document.getElementById("speed-current-streak").innerText = `この問題の正答数: ${stats[q.id].correct_count}回 (連続: ${stats[q.id].streak}回)`;
       document.getElementById("speed-quiz-explanation").innerText = q.exp || q.explanation || "解説はありません。";
 
 const isLast = (speedCurrentIndex === speedQuestions.length - 1);
