@@ -2244,7 +2244,7 @@ function renderUnsubmittedIndicator() {
     const accLabel = avgAcc !== null ? `平均正答率 ${escapeHTML(String(avgAcc))}%` : "集計中";
     textEl.innerHTML = `全${totalCount}回完了！まだ伸びしろアリ🔥<br>（${accLabel}）`;
   }
-  if (actionEl) actionEl.textContent = "確認 ›";
+  if (actionEl) actionEl.textContent = "伸び代確認 ›";
 }
 
 function openUnsubmittedModal() {
