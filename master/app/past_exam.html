@@ -164,9 +164,9 @@ body {
 .unsubmitted-indicator {
   display: flex;
   justify-content: flex-start;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 12px;
+  align-items: flex-end;
+  flex-wrap: nowrap;
+  gap: 10px;
   padding: 10px 14px;
   margin-bottom: 12px;
   border-radius: 10px;
@@ -179,7 +179,24 @@ body {
   box-sizing: border-box;
 }
 .unsubmitted-indicator:not(.completed-high):not(.completed-growth) {
+  align-items: center;
   justify-content: space-between;
+}
+#unsubmitted-indicator-text {
+  flex: 0 1 auto;
+  min-width: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.unsubmitted-indicator-action {
+  font-size: 0.76rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid currentColor;
+  margin-bottom: 1px;
 }
 .unsubmitted-indicator.completed-high {
   border-color: #2ecc71;
