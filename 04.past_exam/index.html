@@ -929,7 +929,7 @@ h1 {
   <div class="modal-content">
     <div id="unsubmitted-modal-title" class="modal-title" style="color:#d35400;">📋 未実施・伸び代 一覧</div>
     <p id="unsubmitted-modal-sub" style="font-size:0.75rem; color:#7f8c8d; text-align:center; margin:0 0 12px 0;">
-      未実施回があります。タップすると<br>「回答入力」タブへ移動し、該当回を開きます。
+      未実施回があります。タップすると「回答入力」タブへ移動し、該当回を開きます。
     </p>
     <div id="unsubmitted-round-list" style="display:flex; flex-direction:column; gap:8px;"></div>
     <button type="button" class="modal-close-btn modal-close-trigger" data-modal-id="unsubmitted-modal">閉じる</button>
@@ -2348,7 +2348,10 @@ function openUnsubmittedModal() {
       });
     });
   } else {
-    if (subEl) subEl.textContent = "未実施回があります。タップすると\n「回答入力」タブへ移動し、該当回を開きます。";
+    if (subEl) {
+  subEl.innerHTML =
+    "未実施回があります。<br>タップすると「回答入力」タブへ移動し、該当回を開きます。";
+}
     unsubmitted.forEach(round => {
       const safeRound = escapeHTML(String(round));
       const btn = document.createElement("button");
