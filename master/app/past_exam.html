@@ -101,32 +101,34 @@ body {
   text-overflow: ellipsis;
 }
 
-.btn-history-modal {
-  background: #0984e3;
-  color: white;
+.btn-logout-common {
+  background: #ff7675;
+  color: #ffffff;
   border: none;
-  padding: 6px 10px;
   border-radius: 6px;
-  font-size: 0.72rem;
+  padding: 5px 12px;
+  font-size: 0.75rem;
   font-weight: bold;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
 }
 
-@media (max-width: 420px) {
-  .user-info-bar {
-    flex-direction: column;
-    align-items: stretch;
-    text-align: center;
-    padding: 10px 12px;
-  }
+.history-action-row {
+  margin-bottom: 12px;
+}
 
-  .btn-history-modal {
-    width: 100%;
-    padding: 8px 10px;
-    font-size: 0.78rem;
-  }
+.btn-history-modal {
+  width: 100%;
+  background: #0984e3;
+  color: #ffffff;
+  border: none;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: bold;
+  cursor: pointer;
+  white-space: nowrap;
 }
 
 .mode-switch-group {
@@ -453,16 +455,21 @@ body {
   <h1 class="header-title">学習アプリの決定版</h1>
   <p class="sub-title">○✕問題からはじめる合格への第一歩。<br>『あなたの合格』に必要な【 羅針盤 】を作ろう！</p>
 
-  <!-- ログイン情報ヘッダー -->
+  <!-- ログイン情報ヘッダー（2択学習と共通配置） -->
   <div class="user-info-bar">
     <div class="user-info-text">🔑 ログイン中: <b id="user-display-code" style="color:#0984e3;">---</b></div>
-    <button id="btn-open-history-modal" class="btn-history-modal">📜 送信履歴・リセット</button>
+    <button type="button" onclick="logout()" class="btn-logout-common">ログアウト</button>
   </div>
 
   <!-- モード切替 -->
   <div class="mode-switch-group">
     <a href="./index.html" class="mode-switch-btn">⚡ 2択学習</a>
     <a href="./past_exam.html" class="mode-switch-btn active">📝 過去問記録</a>
+  </div>
+
+  <!-- 過去問記録専用アクション -->
+  <div class="history-action-row">
+    <button id="btn-open-history-modal" class="btn-history-modal">📜 送信履歴・リセット</button>
   </div>
 
   <!-- タブメニュー -->
