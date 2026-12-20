@@ -183,10 +183,17 @@ body {
   justify-content: space-between;
 }
 #unsubmitted-indicator-text {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   min-width: 0;
   line-height: 1.45;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+.unsubmitted-indicator-sub {
+  display: inline-block;
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
 }
 .unsubmitted-indicator-action {
   font-size: 0.76rem;
