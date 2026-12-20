@@ -589,6 +589,11 @@ body {
   <!-- TAB 2: 直近の回答記録サマリー -->
   <!-- ========================================== -->
   <div id="tab-review" class="screen-section">
+    <div class="exam-select-card">
+      <span style="font-size:0.85rem; font-weight:bold; color:#0c4a6e;">過去問 記録・閲覧</span>
+      <select id="select-review-exam-round" class="select-round"></select>
+    </div>
+
     <div id="latest-result-summary" class="result-summary-card" style="display: none;">
       <h3 class="card-title" style="margin-bottom: 8px;">📋 過去問回答記録サマリー</h3>
       <div style="font-size: 0.76rem; color: #64748b; text-align: center; margin-bottom: 10px;">
@@ -831,12 +836,25 @@ function setupEventListeners() {
     });
   });
 
-  // 実施回変更
+  // 実施回変更（入力タブ・記録タブの双方向同期）
   document.getElementById("select-exam-round").addEventListener("change", (e) => {
     currentExamRound = e.target.value;
+    const reviewSelect = document.getElementById("select-review-exam-round");
+    if (reviewSelect) reviewSelect.value = currentExamRound;
     loadDraftAnswers();
     renderLatestResultSummary();
   });
+
+  const reviewRoundSelect = document.getElementById("select-review-exam-round");
+  if (reviewRoundSelect) {
+    reviewRoundSelect.addEventListener("change", (e) => {
+      currentExamRound = e.target.value;
+      const inputSelect = document.getElementById("select-exam-round");
+      if (inputSelect) inputSelect.value = currentExamRound;
+      loadDraftAnswers();
+      renderLatestResultSummary();
+    });
+  }
 
   // 科目フィルター変更
   document.getElementById("select-subject-filter").addEventListener("change", () => {
@@ -1054,12 +1072,15 @@ function reconstructScoredRecord(log, roundStr) {
 // ==========================================
 function initExamRoundSelector() {
   const select = document.getElementById("select-exam-round");
+  const reviewSelect = document.getElementById("select-review-exam-round");
   select.innerHTML = "";
+  if (reviewSelect) reviewSelect.innerHTML = "";
   for (let r = 54; r >= 41; r--) {
     const opt = document.createElement("option");
     opt.value = String(r);
     opt.textContent = `第${r}回 国家試験`;
     select.appendChild(opt);
+    if (reviewSelect) reviewSelect.appendChild(opt.cloneNode(true));
   }
 }
 
@@ -1374,6 +1395,10 @@ function getRankLabel(acc) {
 function renderLatestResultSummary() {
   const summaryCard = document.getElementById("latest-result-summary");
   const emptyMsg = document.getElementById("latest-result-empty-msg");
+  const reviewSelect = document.getElementById("select-review-exam-round");
+  if (reviewSelect && reviewSelect.value !== String(currentExamRound)) {
+    reviewSelect.value = String(currentExamRound);
+  }
   if (!summaryCard) return;
 
   const rec = studentDashboardData?.latest_exam_records?.[currentExamRound];
@@ -1602,6 +1627,14 @@ async function deleteExamRecordAction(examRound) {
   alert(`🎉 第${examRound}回の記録をリセットしました（${deletedCount}件削除）。`);
 }
 
+  function setExamRound(round) {
+    currentExamRound = String(round);
+    const inputSelect = document.getElementById("select-exam-round");
+    if (inputSelect) inputSelect.value = currentExamRound;
+    const reviewSelect = document.getElementById("select-review-exam-round");
+    if (reviewSelect) reviewSelect.value = currentExamRound;
+  }
+
   function renderUnsubmittedIndicator() {
     const indicator = document.getElementById("unsubmitted-indicator");
     const textEl = document.getElementById("unsubmitted-indicator-text");
@@ -1749,9 +1782,7 @@ async function deleteExamRecordAction(examRound) {
         btn.appendChild(leftSpan);
         btn.appendChild(rightSpan);
         btn.addEventListener("click", () => {
-          currentExamRound = round;
-          const selectEl = document.getElementById("select-exam-round");
-          if (selectEl) selectEl.value = round;
+          setExamRound(round);
           loadDraftAnswers();
           renderLatestResultSummary();
           switchTab("tab-review");
@@ -1783,9 +1814,7 @@ async function deleteExamRecordAction(examRound) {
       btn.appendChild(leftSpan);
       btn.appendChild(rightSpan);
       btn.addEventListener("click", () => {
-        currentExamRound = round;
-        const selectEl = document.getElementById("select-exam-round");
-        if (selectEl) selectEl.value = round;
+        setExamRound(round);
         loadDraftAnswers();
         renderLatestResultSummary();
         switchTab("tab-input");
