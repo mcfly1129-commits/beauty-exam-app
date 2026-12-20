@@ -160,6 +160,60 @@ body {
   border-color: #0984e3;
 }
 
+/* 未実施過去問インジケータ＆モーダル */
+.unsubmitted-indicator {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  border: 1.5px solid #fab1a0;
+  background: #fff5f3;
+  color: #c0392b;
+  font-size: 0.82rem;
+  font-weight: bold;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.unsubmitted-indicator.completed-high {
+  border-color: #2ecc71;
+  background: #f0fdf4;
+  color: #15803d;
+}
+.unsubmitted-indicator.completed-growth {
+  border-color: #0984e3;
+  background: #f0f8ff;
+  color: #0369a1;
+}
+.unsubmitted-indicator-action {
+  font-size: 0.78rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.unsubmitted-round-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+}
+.unsubmitted-round-item {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #1e293b;
+  font-size: 0.84rem;
+  font-weight: bold;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
 /* ナビゲーションタブ */
 .tab-menu {
   display: flex;
@@ -472,6 +526,12 @@ body {
     <button id="btn-open-history-modal" class="btn-history-modal">📜 送信履歴・リセット</button>
   </div>
 
+  <!-- 未実施過去問インジケータ -->
+  <div id="unsubmitted-indicator" class="unsubmitted-indicator" role="button" tabindex="0" aria-controls="unsubmitted-modal">
+    <span id="unsubmitted-indicator-text">未実施: 14 / 14回分</span>
+    <span id="unsubmitted-indicator-action" class="unsubmitted-indicator-action">未実施 確認 ›</span>
+  </div>
+
   <!-- タブメニュー -->
   <div class="tab-menu">
     <button class="tab-btn active" data-tab="tab-input">📝 回答<br>入力</button>
@@ -662,6 +722,16 @@ body {
     </div>
   </div>
 
+  <!-- 📋 未実施過去問 確認モーダル -->
+  <div id="unsubmitted-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="unsubmitted-modal-title">
+    <div class="modal-content">
+      <h3 id="unsubmitted-modal-title" style="font-size:1.05rem; text-align:center; color:#0984e3; margin-top:0;">📋 未実施の過去問一覧</h3>
+      <p id="unsubmitted-modal-sub" style="font-size:0.75rem; color:#64748b; text-align:center;">タップするとその回の回答入力画面へ移動します。</p>
+      <div id="unsubmitted-round-list" class="unsubmitted-round-list"></div>
+      <button type="button" id="btn-close-unsubmitted-modal" style="width:100%; padding:10px; background:#e2e8f0; border:none; border-radius:8px; font-weight:bold; cursor:pointer; color:#334155;">閉じる</button>
+    </div>
+  </div>
+
 <script src="../js/supabase_client.js"></script>
 <script src="../js/auth.js"></script>
 <script src="../js/past_exam_answers.js"></script>
@@ -674,6 +744,26 @@ let studentDashboardData = null;
 
 let radarChartInstance = null;
 let lineChartInstance = null;
+
+const ALL_EXAM_ROUNDS_DESC = Array.from({ length: 14 }, (_, i) => String(54 - i));
+
+function getUnsubmittedRounds() {
+  const submitted = new Set(
+    (studentDashboardData?.submitted_rounds || []).map(String)
+  );
+  return ALL_EXAM_ROUNDS_DESC.filter(round => !submitted.has(round));
+}
+
+function getCumulativeAccuracyPercent() {
+  const records = studentDashboardData?.latest_exam_records || {};
+  const rounds = Object.keys(records);
+  if (rounds.length === 0) return null;
+  let sum = 0;
+  rounds.forEach(r => {
+    sum += Number(records[r]?.total_accuracy || 0);
+  });
+  return Math.round((sum / rounds.length) * 10) / 10;
+}
 
 document.addEventListener("DOMContentLoaded", async () => {
   // 🌟【商用化連携】ログインユーザー情報の自動取得＆認証ガード
@@ -734,11 +824,33 @@ function setupEventListeners() {
   document.getElementById("btn-submit-exam").addEventListener("click", submitExamData);
 
   // 📜 履歴・リセットモーダルの開閉イベント (👈 追加)
-    document.getElementById("btn-open-history-modal").addEventListener("click", openHistoryResetModal);
-    document.getElementById("btn-close-history-reset").addEventListener("click", () => {
-      document.getElementById("history-reset-modal").style.display = "none";
+  document.getElementById("btn-open-history-modal").addEventListener("click", openHistoryResetModal);
+  document.getElementById("btn-close-history-reset").addEventListener("click", () => {
+    document.getElementById("history-reset-modal").style.display = "none";
+  });
+
+  // 📋 未実施過去問モーダルの開閉・キーボード操作
+  const unsubmittedIndicator = document.getElementById("unsubmitted-indicator");
+  if (unsubmittedIndicator) {
+    unsubmittedIndicator.addEventListener("click", openUnsubmittedModal);
+    unsubmittedIndicator.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openUnsubmittedModal();
+      }
     });
   }
+  const unsubmittedModal = document.getElementById("unsubmitted-modal");
+  if (unsubmittedModal) {
+    unsubmittedModal.addEventListener("click", (e) => {
+      if (e.target === unsubmittedModal) closeUnsubmittedModal();
+    });
+  }
+  const closeUnsubmittedBtn = document.getElementById("btn-close-unsubmitted-modal");
+  if (closeUnsubmittedBtn) {
+    closeUnsubmittedBtn.addEventListener("click", closeUnsubmittedModal);
+  }
+}
 
 // ==========================================
 // 1. Supabaseからの全4択ログ取得＆集団統計集計
@@ -756,6 +868,7 @@ async function loadSupabaseDashboardData() {
   }
 
   studentDashboardData = buildDashboardDataFromLogs(logs || [], currentUser.id);
+  renderUnsubmittedIndicator();
   renderLatestResultSummary();
   renderReviewPickups();
   renderDashboardCharts();
@@ -1436,6 +1549,97 @@ function renderReviewPickups() {
     document.getElementById("history-reset-modal").style.display = "none";
     await loadSupabaseDashboardData();
     alert(`🎉 第${examRound}回の記録をリセットしました。`);
+  }
+
+  function renderUnsubmittedIndicator() {
+    const indicator = document.getElementById("unsubmitted-indicator");
+    const textEl = document.getElementById("unsubmitted-indicator-text");
+    const actionEl = document.getElementById("unsubmitted-indicator-action");
+    if (!indicator || !textEl || !actionEl) return;
+
+    const totalCount = ALL_EXAM_ROUNDS_DESC.length;
+    const unsubmitted = getUnsubmittedRounds();
+
+    indicator.classList.remove("completed-high", "completed-growth");
+
+    if (unsubmitted.length > 0) {
+      textEl.textContent = `未実施: ${unsubmitted.length} / ${totalCount}回分`;
+      actionEl.textContent = "未実施 確認 ›";
+      return;
+    }
+
+    const avgAcc = getCumulativeAccuracyPercent();
+    if (avgAcc !== null && avgAcc >= 80) {
+      indicator.classList.add("completed-high");
+      textEl.textContent = `全${totalCount}回完了！（平均 ${avgAcc}%・合格圏内）`;
+    } else {
+      indicator.classList.add("completed-growth");
+      const accLabel = avgAcc !== null ? `平均正答率 ${avgAcc}%` : "集計中";
+      textEl.textContent = `全${totalCount}回完了！まだ伸びしろアリ🔥（${accLabel}）`;
+    }
+    actionEl.textContent = "確認 ›";
+  }
+
+  function openUnsubmittedModal() {
+    const modal = document.getElementById("unsubmitted-modal");
+    const listEl = document.getElementById("unsubmitted-round-list");
+    const subEl = document.getElementById("unsubmitted-modal-sub");
+    if (!modal || !listEl) return;
+
+    const unsubmitted = getUnsubmittedRounds();
+    listEl.innerHTML = "";
+
+    if (unsubmitted.length === 0) {
+      const avgAcc = getCumulativeAccuracyPercent();
+      if (subEl) {
+        subEl.textContent = avgAcc !== null
+          ? `全${ALL_EXAM_ROUNDS_DESC.length}回分の提出が完了しています（平均正答率 ${avgAcc}%）。`
+          : `全${ALL_EXAM_ROUNDS_DESC.length}回分の提出が完了しています。`;
+      }
+      const emptyDiv = document.createElement("div");
+      emptyDiv.style.cssText = "text-align:center; color:#15803d; font-size:0.84rem; font-weight:bold; padding:12px;";
+      emptyDiv.textContent = "🎉 未実施の過去問はありません。";
+      listEl.appendChild(emptyDiv);
+      modal.style.display = "flex";
+      return;
+    }
+
+    if (subEl) {
+      subEl.textContent = `残り ${unsubmitted.length} 回分です。タップするとその回の回答入力画面へ移動します。`;
+    }
+
+    unsubmitted.forEach(round => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "unsubmitted-round-item";
+
+      const leftSpan = document.createElement("span");
+      leftSpan.textContent = `第${round}回 国家試験`;
+
+      const rightSpan = document.createElement("span");
+      rightSpan.style.color = "#0984e3";
+      rightSpan.textContent = "入力へ ›";
+
+      btn.appendChild(leftSpan);
+      btn.appendChild(rightSpan);
+      btn.addEventListener("click", () => {
+        currentExamRound = round;
+        const selectEl = document.getElementById("select-exam-round");
+        if (selectEl) selectEl.value = round;
+        loadDraftAnswers();
+        renderLatestResultSummary();
+        switchTab("tab-input");
+        closeUnsubmittedModal();
+      });
+      listEl.appendChild(btn);
+    });
+
+    modal.style.display = "flex";
+  }
+
+  function closeUnsubmittedModal() {
+    const modal = document.getElementById("unsubmitted-modal");
+    if (modal) modal.style.display = "none";
   }
 
   function switchTab(targetTabId) {
