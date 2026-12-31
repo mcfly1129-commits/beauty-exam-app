@@ -359,7 +359,7 @@ h1 {
   gap: 6px;
 }
 
-/* 🔥 重要復習問題バッジ（集団正解率80%以上） */
+/* 🔥 重要復習問題バッジ（集団正答率80%以上） */
 .q-badge-abs {
   background: #fff0f0;
   border: 1px solid var(--accent-red);
@@ -372,7 +372,7 @@ h1 {
   align-items: center;
 }
 
-/* 🤝 皆で頑張ろう問題バッジ（集団正解率60%未満） */
+/* 🤝 皆で頑張ろう問題バッジ（集団正答率60%未満） */
 .q-badge-together {
   background: #f0f7ff;
   border: 1px solid var(--accent-blue);
@@ -683,8 +683,8 @@ h1 {
       📋 間違えた問題番号一覧
     </div>
     <p style="font-size: 0.7rem; color: #7f8c8d; margin-top: 0; margin-bottom: 8px;">
-       🔥：重要復習問題（集団正解率80%以上）<br>
-       🤝：皆で頑張ろう問題（集団正解率60%未満）
+       🔥：重要復習問題（集団正答率80%以上）<br>
+       🤝：皆で頑張ろう問題（集団正答率60%未満）
     </p>
 
     <!-- JSから科目別の間違えた問題バッジが出力されます -->
@@ -759,7 +759,7 @@ h1 {
     <h3 class="card-title" style="border-color:var(--accent-red); color:#c0392b;">
       🔥 重要復習問題<br>【少数派な回答】
     </h3>
-    <p style="font-size:0.72rem; color:#7f8c8d; margin-top:-6px;">自分が間違えており、<br>かつ集団の正解率が80％以上の<br>自分が正解すべき問題（差が大きい順）</p>
+    <p style="font-size:0.72rem; color:#7f8c8d; margin-top:-6px;">自分が間違えており、<br>かつ集団の正答率が80％以上の<br>自分が正解すべき問題（差が大きい順）</p>
     <div id="abs-review-list" class="pickup-list">
       <div style="font-size:0.8rem; color:#95a5a6; text-align:center; padding:10px;">データ読み込み中...</div>
     </div>
@@ -769,7 +769,7 @@ h1 {
     <h3 class="card-title" style="border-color:var(--accent-blue); color:#2980b9;">
       🤝 皆で頑張ろう問題<br>【皆が苦手な問題】
     </h3>
-    <p style="font-size:0.72rem; color:#7f8c8d; margin-top:-6px;">自分が間違えており、<br>かつ集団の正解率も60％未満の高難易度問題</p>
+    <p style="font-size:0.72rem; color:#7f8c8d; margin-top:-6px;">自分が間違えており、<br>かつ集団の正答率も60％未満の高難易度問題</p>
     <div id="together-review-list" class="pickup-list">
       <div style="font-size:0.8rem; color:#95a5a6; text-align:center; padding:10px;">データ読み込み中...</div>
     </div>
@@ -1772,7 +1772,7 @@ function renderLatestResultSummary() {
     return;
   }
 
-  // 集団正解率データの取得
+  // 集団正答率データの取得
   const groupStats = studentDashboardData.group_data?.exam_stats || {};
   const roundGroupStats = groupStats[currentExamRound]?.question_correct_rates || {};
 
@@ -1818,12 +1818,12 @@ function renderLatestResultSummary() {
         let badgeClass = "q-badge-normal";
         let icon = "";
         
-        // 🔥 重要復習問題（集団正解率80%以上）
+        // 🔥 重要復習問題（集団正答率80%以上）
         if (item.groupRate !== null && item.groupRate >= 80.0) {
           badgeClass = "q-badge-abs";
           icon = "🔥 ";
         } 
-        // 🤝 皆で頑張ろう問題（集団正解率60%未満）
+        // 🤝 皆で頑張ろう問題（集団正答率60%未満）
         else if (item.groupRate !== null && item.groupRate < 60.0) {
           badgeClass = "q-badge-together";
           icon = "🤝 ";
@@ -1832,7 +1832,7 @@ function renderLatestResultSummary() {
         // 模範解答テキスト（例: 【正解: 3】）
         const modelAnsText = item.modelAns ? `<b style="margin-left:3px; color:#d35400;">【正解:${item.modelAns}】</b>` : "";
 
-        const rateText = item.groupRate !== null ? `正解率 ${item.groupRate}%` : "集計中";
+        const rateText = item.groupRate !== null ? `正答率 ${item.groupRate}%` : "集計中";
         return `<span class="${badgeClass}">${icon}問${item.qNum} <small style="font-size:0.68rem; opacity:0.85;">(${rateText})</small>${modelAnsText}</span>`;
       }).join("");
 
@@ -1919,9 +1919,9 @@ wrongList.forEach(qNumStr => {
         return; // 対象外の科目はスキップ
       }
 
-      if (groupRate !== null && groupRate >= 80.0) { // ★ 集団正解率 80% 以上（重要復習問題）
+      if (groupRate !== null && groupRate >= 80.0) { // ★ 集団正答率 80% 以上（重要復習問題）
         absItems.push(itemData);
-      } else if (groupRate !== null && groupRate < 60.0) { // ★ 集団正解率 60% 未満（皆で頑張ろう問題）
+      } else if (groupRate !== null && groupRate < 60.0) { // ★ 集団正答率 60% 未満（皆で頑張ろう問題）
         togetherItems.push(itemData);
       }
     });
@@ -1959,7 +1959,7 @@ Object.keys(grouped).forEach(subjName => {
             ${list.map(item => `
               <div style="background:${bgLight}; border:1px solid ${accentColor}44; border-radius:8px; padding:6px 10px; font-size:0.78rem; display:flex; align-items:center; gap:6px; white-space:nowrap;">
                 <span style="font-weight:bold; color:${accentColor};">${icon}${item.round}回 問${item.qNum}</span>
-                <span style="font-size:0.68rem; background:#fff; border:1px solid ${accentColor}; color:${accentColor}; padding:1px 5px; border-radius:4px; font-weight:bold;">${item.groupRate !== null ? '正解率 ' + item.groupRate + '%' : '集計中'}</span>
+                <span style="font-size:0.68rem; background:#fff; border:1px solid ${accentColor}; color:${accentColor}; padding:1px 5px; border-radius:4px; font-weight:bold;">${item.groupRate !== null ? '正答率 ' + item.groupRate + '%' : '集計中'}</span>
               </div>
             `).join("")}
           </div>
@@ -2191,7 +2191,7 @@ function buildWorst3SummaryHtml(records, validRounds, avgAcc, options = {}) {
     .slice(0, 3);
 
   const safeAcc = avgAcc !== null ? `${escapeHTML(String(avgAcc))}%` : "--%";
-  const avgLabel = isPreview ? `暫定・${escapeHTML(String(submittedCount))}回分平均` : "全体平均正答率";
+  const avgLabel = isPreview ? `暫定・${escapeHTML(String(submittedCount))}回分平均正答率` : "全体平均正答率";
   const subjectHeading = isPreview
     ? `📕 弱点科目ワースト3<br>（暫定・${escapeHTML(String(submittedCount))}回分平均）`
     : "📕 弱点科目ワースト3<br>（科目別平均）";
@@ -2204,7 +2204,7 @@ function buildWorst3SummaryHtml(records, validRounds, avgAcc, options = {}) {
     return `
       <button type="button" class="worst-subject-jump-btn" data-subject-id="${safeId}" style="display:flex; justify-content:space-between; align-items:center; width:100%; padding:8px 10px; background:#fff; border:1px solid #f5c6cb; border-radius:8px; font-size:0.82rem; color:#2c3e50; cursor:pointer; box-sizing:border-box; text-align:left;">
         <span><b style="color:#c0392b;">${idx + 1}位</b> ${escapeHTML(item.name)}</span>
-        <span style="font-weight:bold; color:#c0392b;">${escapeHTML(String(item.avg))}% ›</span>
+        <span style="font-weight:bold; color:#c0392b;">正答率 ${escapeHTML(String(item.avg))}% ›</span>
       </button>
     `;
   }).join("");
@@ -2214,7 +2214,7 @@ function buildWorst3SummaryHtml(records, validRounds, avgAcc, options = {}) {
     return `
       <button type="button" class="worst-round-jump-btn" data-round="${safeRound}" style="display:flex; justify-content:space-between; align-items:center; width:100%; padding:8px 10px; background:#fff; border:1px solid #bee3f8; border-radius:8px; font-size:0.82rem; color:#2c3e50; cursor:pointer; box-sizing:border-box; text-align:left;">
         <span><b style="color:#1d6fa5;">${idx + 1}位</b> 第${safeRound}回 国家試験</span>
-        <span style="font-weight:bold; color:#1d6fa5;">${escapeHTML(String(item.acc))}% ›</span>
+        <span style="font-weight:bold; color:#1d6fa5;">正答率 ${escapeHTML(String(item.acc))}% ›</span>
       </button>
     `;
   }).join("");
